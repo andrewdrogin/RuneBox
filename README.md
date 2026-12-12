@@ -24,7 +24,7 @@ RuneBox is a Blender extension. It needs Blender 5.0 or newer and was tested on 
    ```
    https://andrewdrogin.github.io/RuneBox/index.json
    ```
-3. Search for **RuneBox** in *Get Extensions* and click *Install*. Blender then offers updates by itself.
+3. Search for **RuneBox** in *Get Extensions* and click *Install*. New versions appear under *Get Extensions > ▾ > Check for Updates*.
 
 **Option 3. From disk**
 
