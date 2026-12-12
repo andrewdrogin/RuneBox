@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "runebox"
-version = "1.0.0"
+version = "1.0.1"
 name = "RuneBox"
 tagline = "Gesture menus, WarmBox and history for Maya users"
 maintainer = "andrewdrogin"
@@ -17,7 +17,7 @@ license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 andrewdrogin"]
 
 [permissions]
-files = "Your own marking menu file in the Blender config folder"
+files = "Your own marking menu file in the extension user folder"
 
 [build]
 paths_exclude_pattern = ["__pycache__/", "*.pyc"]

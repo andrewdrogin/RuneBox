@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-12
+
+- Follows the Blender Extensions platform rules: your own marking menu file now lives in the extension's user folder (copied over from the old place automatically)
+- Buttons that open the browser say so
+
 ## 1.0.0 — 2026-12-12
 
 First public release. Expect rough edges: please [report](https://github.com/andrewdrogin/RuneBox/issues) whatever works differently from Maya.

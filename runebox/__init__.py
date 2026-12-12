@@ -1,13 +1,4 @@
-bl_info = {
-    "name": "RuneBox",
-    "author": "andrewdrogin",
-    "version": (1, 0, 0),
-    "blender": (4, 2, 0),
-    "location": "3D View / UV Editor",
-    "description": "Maya-style hotkeys, marking menus with fast strokes (runes), a Space WarmBox, construction history and Channel Box",
-    "doc_url": "",
-    "category": "Interface",
-}
+# RuneBox: metadata lives in blender_manifest.toml (Blender extension)
 
 import math
 import time
@@ -1792,11 +1783,18 @@ USER_MM_TEMPLATE = """# MayaFlow: your own marking menu items. This file is not 
 
 
 def _user_mm_path():
+    """The user's own marking menu file, in the extension's user folder (kept across updates)."""
     import os, shutil
-    path = bpy.utils.user_resource('CONFIG', path=USER_MM_FILE)
-    old = bpy.utils.user_resource('CONFIG', path=OLD_USER_MM_FILE)
-    if not os.path.exists(path) and os.path.exists(old):
-        shutil.copyfile(old, path)              # keep the user's own items after the rename
+    try:
+        path = os.path.join(bpy.utils.extension_path_user(__package__, create=True), USER_MM_FILE)
+    except (ValueError, AttributeError):          # run as a legacy add-on
+        path = bpy.utils.user_resource('CONFIG', path=USER_MM_FILE)
+    if not os.path.exists(path):
+        for old in (USER_MM_FILE, OLD_USER_MM_FILE):   # earlier versions kept it in config/
+            old = bpy.utils.user_resource('CONFIG', path=old)
+            if os.path.exists(old) and old != path:
+                shutil.copyfile(old, path)
+                break
     return path
 
 
@@ -4692,7 +4690,7 @@ CHEATSHEET = [
     ("RMB / Shift+RMB / Ctrl+RMB", "Components / Tools / Convert marking menus: depend on what is under the cursor"),
     ("Ctrl+Shift+RMB", "Current tool options (soft selection, snapping, axis, pivot)"),
     ("Marking menu: flick + release", "Runs the item in that direction; the list under S is clicked"),
-    ("Preferences > Edit My Marking Menus", "Your own items in config/runebox_user.py, kept across updates"),
+    ("Preferences > Edit My Marking Menus", "Your own items in runebox_user.py (opens in the Text Editor), kept across updates"),
     ("Alt + LMB / MMB / RMB", "Tumble / Track / Dolly"),
     ("Q W E R", "Select / Move / Rotate / Scale"),
     ("F8, F9, F10, F11", "Object, Vertex, Edge, Face (Ctrl+ = convert)"),
@@ -4741,7 +4739,7 @@ REPO_URL = "https://github.com/andrewdrogin/RuneBox"
 
 
 class MAYA_Prefs(AddonPreferences):
-    bl_idname = __name__
+    bl_idname = __package__
 
     hotbox_delay: IntProperty(name="WarmBox hold delay (ms)", default=150, min=50, max=1000)
     rune_delay: IntProperty(name="Marking menu delay (ms)", default=200, min=0, max=1000,
@@ -4776,10 +4774,10 @@ class MAYA_Prefs(AddonPreferences):
         col.operator("maya.setup_layout", icon='WORKSPACE')
         col.operator("maya.user_menus", icon='TEXT')
         row = self.layout.row(align=True)        # feedback goes to GitHub
-        for text, icon, url in (("Report a Bug", 'ERROR', REPO_URL + "/issues/new?template=bug_report.yml"),
-                                ("Request a Feature", 'LIGHT', REPO_URL + "/issues/new?template=feature_request.yml"),
-                                ("Questions / Ideas", 'QUESTION', REPO_URL + "/discussions"),
-                                ("Manual", 'HELP', REPO_URL + "/blob/main/docs/MANUAL.md")):
+        for text, icon, url in (("Report a Bug (web)", 'ERROR', REPO_URL + "/issues/new?template=bug_report.yml"),
+                                ("Request a Feature (web)", 'LIGHT', REPO_URL + "/issues/new?template=feature_request.yml"),
+                                ("Questions / Ideas (web)", 'QUESTION', REPO_URL + "/discussions"),
+                                ("Manual (web)", 'HELP', REPO_URL + "/blob/main/docs/MANUAL.md")):
             row.operator("wm.url_open", text=text, icon=icon).url = url
         box = self.layout.box()
         for k, v in CHEATSHEET:
@@ -4789,7 +4787,7 @@ class MAYA_Prefs(AddonPreferences):
 
 
 def _prefs():
-    addon = bpy.context.preferences.addons.get(__name__)
+    addon = bpy.context.preferences.addons.get(__package__)
     if addon is None:
         class _D:
             hotbox_delay = 180
