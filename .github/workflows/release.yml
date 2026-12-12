@@ -1,8 +1,10 @@
-# Push a tag like v1.10.0: builds the extension zip, attaches it to a GitHub Release
-# and publishes dist/ to GitHub Pages as a Blender extension repository (auto-updates).
+# Tag v*: builds the extension zip and attaches it to a GitHub Release.
+# Push to main: publishes dist/ to GitHub Pages as a Blender extension repository
+# (Pages only accepts deployments from main).
 name: release
 on:
   push:
+    branches: [main]
     tags: ["v*"]
 permissions:
   contents: write
@@ -17,13 +19,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: python tools/build.py
-      - uses: softprops/action-gh-release@v2
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
           files: dist/*.zip
-      - uses: actions/upload-pages-artifact@v3
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   pages:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
