@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-12-13
+
+- A rune menu opened from a WarmBox zone with LMB or MMB no longer stays on screen after you release the button
+
 ## 1.1.0 — 2026-12-12
 
 - Blender's own names in the interface: Channels, Shader Editor, Properties, Poly Build, Knife, Weld to Target, UV Tools, Timeline, rune menus

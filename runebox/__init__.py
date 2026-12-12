@@ -2236,6 +2236,7 @@ class RUNEBOX_OT_rune_menu(Operator):
                               ('MENU', "Menu", "")])
     menu: StringProperty()
     direct: BoolProperty(options={'SKIP_SAVE', 'HIDDEN'})   # menu shown at once (after the hold)
+    button: StringProperty(options={'SKIP_SAVE', 'HIDDEN'})  # the held mouse button whose release ends the menu
 
     def invoke(self, context, event):
         hit = _hit_object(context, event) if context.area.type == 'VIEW_3D' else None
@@ -2254,6 +2255,9 @@ class RUNEBOX_OT_rune_menu(Operator):
             menu = {'TOOLS': "RUNEBOX_MT_mm_tools", 'CONVERT': "RUNEBOX_MT_mm_convert",
                     'OPTIONS': "RUNEBOX_MT_mm_options"}[self.kind]
         self.menu_id = menu
+        # WarmBox zones open the menu with LMB or MMB too; wait for that button, not always RMB
+        if not self.button:
+            self.button = event.type if event.type in {'LEFTMOUSE', 'MIDDLEMOUSE'} else 'RIGHTMOUSE'
         self.start = (event.mouse_x, event.mouse_y)
         self.mouse = self.start
         self.pts = [self.start]
@@ -2276,7 +2280,7 @@ class RUNEBOX_OT_rune_menu(Operator):
 
     def _open_pie(self, context):
         """Hand over to a fresh rune menu that opens the pie (its handler must sit above the pie's)."""
-        bpy.ops.runebox.rune_menu('INVOKE_DEFAULT', kind='MENU', menu=self.menu_id, direct=True)
+        bpy.ops.runebox.rune_menu('INVOKE_DEFAULT', kind='MENU', menu=self.menu_id, direct=True, button=self.button)
         return self._finish({'FINISHED', 'PASS_THROUGH'})
 
     def _draw(self):
@@ -2318,7 +2322,7 @@ class RUNEBOX_OT_rune_menu(Operator):
                     self.state = 'RUNE'
                 self.ctx[2].tag_redraw()
                 return {'RUNNING_MODAL'}
-            if event.type == 'RIGHTMOUSE' and event.value == 'RELEASE':
+            if event.type == self.button and event.value == 'RELEASE':
                 return self._open_pie(context)        # a plain click: the menu stays open for clicking
             if event.type == 'ESC':
                 return self._finish({'CANCELLED'})
@@ -2329,7 +2333,7 @@ class RUNEBOX_OT_rune_menu(Operator):
                 self.pts.append(self.mouse)
                 self.ctx[2].tag_redraw()
                 return {'RUNNING_MODAL'}
-            if event.type == 'RIGHTMOUSE' and event.value == 'RELEASE':
+            if event.type == self.button and event.value == 'RELEASE':
                 self.pts.append((event.mouse_x, event.mouse_y))
                 dirs = _rune_dirs(self.pts, scale)
                 try:
@@ -2351,7 +2355,7 @@ class RUNEBOX_OT_rune_menu(Operator):
             self.mouse = (event.mouse_x, event.mouse_y)
             self.ctx[2].tag_redraw()
             return {'PASS_THROUGH'}
-        if event.type == 'RIGHTMOUSE' and event.value == 'RELEASE':
+        if event.type == self.button and event.value == 'RELEASE':
             dx, dy = event.mouse_x - self.start[0], event.mouse_y - self.start[1]
             dist = math.hypot(dx, dy)
             view = context.preferences.view
