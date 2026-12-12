@@ -1,0 +1,23 @@
+schema_version = "1.0.0"
+
+id = "runebox"
+version = "1.0.0"
+name = "RuneBox"
+tagline = "Gesture menus, WarmBox and history for Maya users"
+maintainer = "andrewdrogin"
+type = "add-on"
+website = "https://github.com/andrewdrogin/RuneBox"
+
+tags = ["User Interface", "Modeling", "3D View", "UV"]
+
+# tested on Blender 5.3
+blender_version_min = "5.0.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 andrewdrogin"]
+
+[permissions]
+files = "Your own marking menu file in the Blender config folder"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc"]

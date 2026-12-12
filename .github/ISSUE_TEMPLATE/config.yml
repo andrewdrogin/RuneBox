@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/andrewdrogin/RuneBox/discussions
+    about: How do I…? Is it possible to…? Share a setup or a marking menu file.

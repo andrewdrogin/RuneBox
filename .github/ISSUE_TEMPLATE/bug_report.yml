@@ -1,0 +1,37 @@
+name: Bug report
+description: Something does not work, or works differently from Maya
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks! One problem per report, please. Українською теж можна.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps, keys and mouse buttons, mode (object / vertex / edge / face), editor.
+      placeholder: |
+        1. Edit mode, edge selected
+        2. Ctrl+RMB > To Vertices
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: If you know how Maya does it, describe that. A screenshot or short video helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error text (if any)
+      description: Copy it from the Blender status bar or Window > Toggle System Console.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Blender and RuneBox versions
+      placeholder: Blender 5.3, RuneBox 1.0.0, Windows 11
+    validations:
+      required: true

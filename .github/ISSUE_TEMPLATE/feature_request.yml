@@ -1,0 +1,16 @@
+name: Feature request
+description: A Maya habit RuneBox is missing, or an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to do?
+      description: The workflow, not only the hotkey. How does it work in Maya (keys, menu, what you see)?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How often do you need it?
+      description: Every minute, every day, sometimes. It helps us choose what to do first.
