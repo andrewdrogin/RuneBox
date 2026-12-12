@@ -11,7 +11,8 @@ from mathutils import Vector
 from bpy.types import Operator, Menu, AddonPreferences
 from bpy.props import EnumProperty, IntProperty, BoolProperty, IntVectorProperty, StringProperty, FloatProperty
 
-SMOOTH_MOD = "MayaSmooth"
+SMOOTH_MOD = "Smooth Preview"
+OLD_SMOOTH_MODS = ("MayaSmooth",)
 _snap_backup = {}
 addon_keymaps = []
 
@@ -36,9 +37,9 @@ def _menu(layout, name, text=None):
 # --------------------------------------------------------------------------
 # operators
 # --------------------------------------------------------------------------
-class MAYA_OT_component_mode(Operator):
+class RUNEBOX_OT_component_mode(Operator):
     """Switch to Object / Vertex / Edge / Face mode (F8 / F9 / F10 / F11)"""
-    bl_idname = "maya.component_mode"
+    bl_idname = "runebox.component_mode"
     bl_label = "Component Mode"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -47,7 +48,7 @@ class MAYA_OT_component_mode(Operator):
         ('EDGE', "Edge", ""), ('FACE', "Face", ""),
         ('MULTI', "Multi", ""), ('TOGGLE', "Toggle", ""),
     ])
-    target: StringProperty(options={'SKIP_SAVE'})   # object under the cursor (marking menu)
+    target: StringProperty(options={'SKIP_SAVE'})   # object under the cursor (rune menu)
 
     def execute(self, context):
         tgt = bpy.data.objects.get(self.target) if self.target else None
@@ -80,9 +81,9 @@ class MAYA_OT_component_mode(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_convert_selection(Operator):
+class RUNEBOX_OT_convert_selection(Operator):
     """Convert component selection (Ctrl+F9 / F10 / F11)"""
-    bl_idname = "maya.convert_selection"
+    bl_idname = "runebox.convert_selection"
     bl_label = "Convert Selection"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -127,9 +128,9 @@ class MAYA_OT_convert_selection(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_smooth_preview(Operator):
+class RUNEBOX_OT_smooth_preview(Operator):
     """Smooth mesh preview: 1 = off, 2 = cage + smooth, 3 = smooth; PgUp/PgDn = level"""
-    bl_idname = "maya.smooth_preview"
+    bl_idname = "runebox.smooth_preview"
     bl_label = "Smooth Mesh Preview"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -142,7 +143,8 @@ class MAYA_OT_smooth_preview(Operator):
             self.report({'WARNING'}, "Select a mesh")
             return {'CANCELLED'}
         for obj in objs:
-            mod = obj.modifiers.get(SMOOTH_MOD)
+            mod = obj.modifiers.get(SMOOTH_MOD) or next(
+                (obj.modifiers.get(n) for n in OLD_SMOOTH_MODS if obj.modifiers.get(n)), None)
             if self.step:
                 if mod:
                     mod.levels = max(0, min(6, mod.levels + self.step))
@@ -165,9 +167,9 @@ class MAYA_OT_smooth_preview(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_display(Operator):
+class RUNEBOX_OT_display(Operator):
     """4 wireframe, 5 shaded, 6 textured, 7 lit"""
-    bl_idname = "maya.display"
+    bl_idname = "runebox.display"
     bl_label = "Viewport Display"
 
     mode: EnumProperty(items=[('4', "Wireframe", ""), ('5', "Shaded", ""),
@@ -188,9 +190,9 @@ class MAYA_OT_display(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_delete(Operator):
-    """Delete objects or components like Maya (edges/verts dissolve, faces delete)"""
-    bl_idname = "maya.delete"
+class RUNEBOX_OT_delete(Operator):
+    """Delete objects or components (edges/verts dissolve, faces delete)"""
+    bl_idname = "runebox.delete"
     bl_label = "Delete"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -200,7 +202,7 @@ class MAYA_OT_delete(Operator):
         elif context.mode == 'EDIT_MESH':
             v, e, f = context.tool_settings.mesh_select_mode
             if f:
-                bpy.ops.maya.history_op(kind='DELETE_FACE')
+                bpy.ops.runebox.history_op(kind='DELETE_FACE')
             elif e:
                 bpy.ops.mesh.dissolve_edges(use_verts=True)
             else:
@@ -213,9 +215,9 @@ class MAYA_OT_delete(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_group(Operator):
+class RUNEBOX_OT_group(Operator):
     """Group selected objects under a new empty (Ctrl+G)"""
-    bl_idname = "maya.group"
+    bl_idname = "runebox.group"
     bl_label = "Group"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -237,9 +239,9 @@ class MAYA_OT_group(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_separate(Operator):
+class RUNEBOX_OT_separate(Operator):
     """Separate mesh into loose parts (Mesh > Separate)"""
-    bl_idname = "maya.separate"
+    bl_idname = "runebox.separate"
     bl_label = "Separate"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -254,9 +256,9 @@ class MAYA_OT_separate(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_hold(Operator):
+class RUNEBOX_OT_hold(Operator):
     """Hold-key modifiers: X grid / C edge / V vertex snap, D pivot edit"""
-    bl_idname = "maya.hold"
+    bl_idname = "runebox.hold"
     bl_label = "Hold Key"
 
     what: EnumProperty(items=[('GRID', "Grid", ""), ('EDGE', "Edge", ""),
@@ -293,9 +295,9 @@ class MAYA_OT_hold(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_insert_pivot(Operator):
+class RUNEBOX_OT_insert_pivot(Operator):
     """Toggle pivot edit mode (Insert)"""
-    bl_idname = "maya.insert_pivot"
+    bl_idname = "runebox.insert_pivot"
     bl_label = "Toggle Pivot Edit"
 
     def execute(self, context):
@@ -306,9 +308,9 @@ class MAYA_OT_insert_pivot(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_soft_select(Operator):
-    """B: toggle soft selection. Hold B + LMB/MMB drag: change the falloff radius (like Maya)"""
-    bl_idname = "maya.soft_select"
+class RUNEBOX_OT_soft_select(Operator):
+    """B: toggle soft selection. Hold B + LMB/MMB drag: change the falloff radius"""
+    bl_idname = "runebox.soft_select"
     bl_label = "Soft Select"
 
     def _set(self, context, on):
@@ -432,11 +434,11 @@ def _target_weld(bm, src, tgt, edges):
     bm.edges.index_update()
 
 
-class MAYA_OT_target_weld(Operator):
-    """Target Weld: drag a vertex (edge in edge mode) onto another one and it welds there.
+class RUNEBOX_OT_target_weld(Operator):
+    """Weld to Target: drag a vertex (edge in edge mode) onto another one and it welds there.
     Stays active for more welds; RMB / Esc / any key exits"""
-    bl_idname = "maya.target_weld"
-    bl_label = "Target Weld"
+    bl_idname = "runebox.target_weld"
+    bl_label = "Weld to Target"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -463,7 +465,7 @@ class MAYA_OT_target_weld(Operator):
         self._area = context.area.as_pointer()
         self._handle = bpy.types.SpaceView3D.draw_handler_add(self._draw, (), 'WINDOW', 'POST_PIXEL')
         context.workspace.status_text_set(
-            f"Target Weld: drag a{'n edge' if self.edges else ' vertex'} onto the target   |   RMB / Esc: exit")
+            f"Weld to Target: drag a{'n edge' if self.edges else ' vertex'} onto the target   |   RMB / Esc: exit")
         context.window_manager.modal_handler_add(self)
         return {'RUNNING_MODAL'}
 
@@ -523,7 +525,7 @@ class MAYA_OT_target_weld(Operator):
                     _target_weld(bmesh.from_edit_mesh(self.obj.data), self.src, tgt, self.edges)
                     bmesh.update_edit_mesh(self.obj.data)
                     self._proj_key = None
-                    bpy.ops.ed.undo_push(message="Target Weld")
+                    bpy.ops.ed.undo_push(message="Weld to Target")
                 self.src = self.hover = None
             return {'RUNNING_MODAL'}
         if event.type in {'RIGHTMOUSE', 'ESC', 'RET'}:
@@ -612,10 +614,10 @@ def _commit_in_mode(context):
     bpy.ops.mesh.select_all(action='DESELECT')
 
 
-class MAYA_OT_select_toggle(Operator):
-    """Shift+click like Maya: toggles the clicked object / component.
+class RUNEBOX_OT_select_toggle(Operator):
+    """Shift+click: toggles the clicked object / component.
     (Blender's Shift+click first only makes an already selected item active.)"""
-    bl_idname = "maya.select_toggle"
+    bl_idname = "runebox.select_toggle"
     bl_label = "Toggle Select"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -668,9 +670,9 @@ class MAYA_OT_select_toggle(Operator):
         return _consume(res)
 
 
-class MAYA_OT_gizmo_extrude(Operator):
-    """Maya: Shift+drag the Move / Rotate / Scale manipulator in edit mode extrudes, then drags the new geometry"""
-    bl_idname = "maya.gizmo_extrude"
+class RUNEBOX_OT_gizmo_extrude(Operator):
+    """Shift+drag the Move / Rotate / Scale manipulator in edit mode extrudes, then drags the new geometry"""
+    bl_idname = "runebox.gizmo_extrude"
     bl_label = "Shift-drag Extrude"
 
     TOOLS = {"builtin.move", "builtin.rotate", "builtin.scale", "builtin.transform"}
@@ -699,9 +701,9 @@ class MAYA_OT_gizmo_extrude(Operator):
         return {'PASS_THROUGH'}     # the gizmo keymap item below now drags the extruded part
 
 
-class MAYA_OT_slide(Operator):
-    """Maya: Ctrl+Shift+drag the manipulator, or Ctrl+Shift+MMB-drag anywhere, slides components along their edges"""
-    bl_idname = "maya.slide"
+class RUNEBOX_OT_slide(Operator):
+    """Ctrl+Shift+drag the manipulator, or Ctrl+Shift+MMB-drag anywhere, slides components along their edges"""
+    bl_idname = "runebox.slide"
     bl_label = "Slide Components"
 
     def invoke(self, context, event):
@@ -718,9 +720,9 @@ class MAYA_OT_slide(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_ctrl_mmb(Operator):
-    """Maya: Ctrl+MMB-drag in component mode. Move: along normals, Rotate: local X, Scale: local Y and Z"""
-    bl_idname = "maya.ctrl_mmb"
+class RUNEBOX_OT_ctrl_mmb(Operator):
+    """Ctrl+MMB-drag in component mode. Move: along normals, Rotate: local X, Scale: local Y and Z"""
+    bl_idname = "runebox.ctrl_mmb"
     bl_label = "Ctrl+MMB Transform"
 
     def invoke(self, context, event):
@@ -743,9 +745,9 @@ class MAYA_OT_ctrl_mmb(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_multi_component(Operator):
-    """Maya F7 / Ctrl+Tab: multi-component mode (vertices, edges and faces at once)"""
-    bl_idname = "maya.multi_component"
+class RUNEBOX_OT_multi_component(Operator):
+    """F7 / Ctrl+Tab: multi-component mode (vertices, edges and faces at once)"""
+    bl_idname = "runebox.multi_component"
     bl_label = "Multi-Component"
 
     def execute(self, context):
@@ -757,9 +759,9 @@ class MAYA_OT_multi_component(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_time_scrub(Operator):
-    """Maya: hold K and drag (LMB or MMB) in a view to scrub time"""
-    bl_idname = "maya.time_scrub"
+class RUNEBOX_OT_time_scrub(Operator):
+    """hold K and drag (LMB or MMB) in a view to scrub time"""
+    bl_idname = "runebox.time_scrub"
     bl_label = "Scrub Time"
 
     def invoke(self, context, event):
@@ -792,10 +794,35 @@ def _view_state(r3d):
     return (tuple(r3d.view_location), tuple(r3d.view_rotation), r3d.view_distance, r3d.view_perspective)
 
 
-def _view_watch():
-    """Maya [ and ]: record each settled camera view of every 3D view."""
+_WS_SEEN = {}
+
+
+def _fix_mode(win):
+    """After a workspace switch: if Blender could not enter the workspace's mode (Pose Mode with a mesh
+    active), it leaves the old one (Sculpt, Paint, Edit). Go to Object Mode instead."""
     try:
+        obj = win.view_layer.objects.active
+        want = win.workspace.object_mode
+        if obj is None or obj.mode in {want, 'OBJECT'} or (want == 'EDIT' and obj.mode == 'EDIT'):
+            return
+        with bpy.context.temp_override(window=win):
+            bpy.ops.object.mode_set(mode='OBJECT')
+    except (RuntimeError, AttributeError, ReferenceError):
+        pass
+
+
+def _view_watch():
+    """[ and ]: record each settled camera view of every 3D view; fix the mode after a workspace switch."""
+    try:
+        maya_ws = _ws_get(MAYA_WS)
         for win in bpy.context.window_manager.windows:
+            key = win.as_pointer()
+            if _WS_SEEN.get(key) != win.workspace.name:
+                if key in _WS_SEEN:
+                    _fix_mode(win)
+                _WS_SEEN[key] = win.workspace.name
+            if maya_ws is not None and win.workspace == maya_ws and not maya_ws.get("maya_flow"):
+                _style_modeling(win)          # first time this file shows Modeling: RuneBox layout
             for a in win.screen.areas:
                 if a.type != 'VIEW_3D':
                     continue
@@ -813,9 +840,9 @@ def _view_watch():
     return 0.3
 
 
-class MAYA_OT_view_history(Operator):
-    """Maya [ / ]: undo / redo camera view changes"""
-    bl_idname = "maya.view_history"
+class RUNEBOX_OT_view_history(Operator):
+    """[ / ]: undo / redo camera view changes"""
+    bl_idname = "runebox.view_history"
     bl_label = "Undo / Redo View"
 
     step: IntProperty(default=-1)
@@ -833,9 +860,9 @@ class MAYA_OT_view_history(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_reset_transform(Operator):
+class RUNEBOX_OT_reset_transform(Operator):
     """Reset Transformations: zero translate/rotate, scale 1"""
-    bl_idname = "maya.reset_transform"
+    bl_idname = "runebox.reset_transform"
     bl_label = "Reset Transformations"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -846,9 +873,9 @@ class MAYA_OT_reset_transform(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_dolly(Operator):
-    """Alt+RMB dolly like Maya: horizontal and vertical drag both zoom (right / down = in)"""
-    bl_idname = "maya.dolly"
+class RUNEBOX_OT_dolly(Operator):
+    """Alt+RMB dolly: horizontal and vertical drag both zoom (right / down = in)"""
+    bl_idname = "runebox.dolly"
     bl_label = "Dolly"
 
     @classmethod
@@ -876,9 +903,9 @@ class MAYA_OT_dolly(Operator):
         return {'RUNNING_MODAL'}
 
 
-class MAYA_OT_dolly_2d(Operator):
-    """Alt+RMB zoom in UV / node (Hypershade) editors like Maya: horizontal and vertical drag both zoom"""
-    bl_idname = "maya.dolly_2d"
+class RUNEBOX_OT_dolly_2d(Operator):
+    """Alt+RMB zoom in UV / node (Shader Editor) editors: horizontal and vertical drag both zoom"""
+    bl_idname = "runebox.dolly_2d"
     bl_label = "Dolly 2D"
 
     @classmethod
@@ -916,9 +943,9 @@ class MAYA_OT_dolly_2d(Operator):
 MAYA_BG = [(0.0, 0.0, 0.0), (0.24, 0.24, 0.24), (0.63, 0.63, 0.63)]
 
 
-class MAYA_OT_background(Operator):
-    """Alt+B: cycle viewport background like Maya (gradient, black, dark grey, light grey)"""
-    bl_idname = "maya.background"
+class RUNEBOX_OT_background(Operator):
+    """Alt+B: cycle viewport background (gradient, black, dark grey, light grey)"""
+    bl_idname = "runebox.background"
     bl_label = "Cycle Background"
 
     def execute(self, context):
@@ -937,11 +964,11 @@ class MAYA_OT_background(Operator):
 
 
 def _focus_channel_box(window, area, tries=10):
-    """Open the 'Channel Box' sidebar tab; a freshly shown sidebar has no tabs until it draws, so retry."""
+    """Open the 'Channels' sidebar tab; a freshly shown sidebar has no tabs until it draws, so retry."""
     try:
         ui = next(r for r in area.regions if r.type == 'UI')
         with bpy.context.temp_override(window=window, area=area, region=ui):
-            ui.active_panel_category = "Channel Box"
+            ui.active_panel_category = "Channels"
         return None
     except (TypeError, AttributeError, ReferenceError, StopIteration):
         pass
@@ -950,17 +977,17 @@ def _focus_channel_box(window, area, tries=10):
     return None
 
 
-class MAYA_OT_channel_box(Operator):
-    """Show / hide the Channel Box (right sidebar, 'Channel Box' tab), like Ctrl+A in Maya"""
-    bl_idname = "maya.channel_box"
-    bl_label = "Channel Box"
+class RUNEBOX_OT_channel_box(Operator):
+    """Show / hide the Channels (right sidebar, 'Channels' tab) (Ctrl+A)"""
+    bl_idname = "runebox.channel_box"
+    bl_label = "Channels"
 
     def execute(self, context):
         sd = context.space_data
         if sd is None or not hasattr(sd, "show_region_ui"):
             return {'CANCELLED'}
         region = next((r for r in context.area.regions if r.type == 'UI'), None)
-        on_tab = region is not None and getattr(region, "active_panel_category", "") == "Channel Box"
+        on_tab = region is not None and getattr(region, "active_panel_category", "") == "Channels"
         if sd.show_region_ui and on_tab:
             sd.show_region_ui = False
             return {'FINISHED'}
@@ -970,11 +997,11 @@ class MAYA_OT_channel_box(Operator):
 
 
 ZONE_MENUS = {
-    'N': ("MAYA_MT_zone_north", "Layouts"),
-    'S': ("MAYA_MT_zone_south", "Panel Type"),
-    'E': ("MAYA_MT_zone_east", "UI Toggles"),
-    'W': ("MAYA_MT_zone_west", "Selection Masks"),
-    'C': ("MAYA_MT_zone_center", "Views"),
+    'N': ("RUNEBOX_MT_zone_north", "Layouts"),
+    'S': ("RUNEBOX_MT_zone_south", "Panel Type"),
+    'E': ("RUNEBOX_MT_zone_east", "UI Toggles"),
+    'W': ("RUNEBOX_MT_zone_west", "Selection Masks"),
+    'C': ("RUNEBOX_MT_zone_center", "Views"),
 }
 
 
@@ -995,31 +1022,51 @@ SET_WS = {'MODELING': "Modeling", 'RIGGING': "Rigging", 'ANIMATION': "Animation"
           'FX': "Geometry Nodes", 'RENDERING': "Shading"}
 
 
+def _ws_get(name):
+    """Workspace by its English name, also when Blender created it translated (e.g. 'Моделювання')."""
+    # remembered from an earlier lookup (survives a UI language change)
+    ws = next((w for w in bpy.data.workspaces if w.get("runebox_name") == name), None)
+    if ws is None:
+        tr = bpy.app.translations
+        ctx = getattr(tr.contexts, "id_workspace", "WorkSpace")
+        # the translated factory tab wins over an English-named copy older versions created
+        for n in (tr.pgettext_data(name, ctx), tr.pgettext_iface(name, ctx), name):
+            ws = bpy.data.workspaces.get(n)
+            if ws is not None:
+                try:
+                    ws["runebox_name"] = name
+                except (AttributeError, TypeError):     # read-only data (e.g. while drawing)
+                    pass
+                break
+    return ws
+
+
 def _menu_set(context):
     ws = getattr(context, "workspace", None)
     for key, name in SET_WS.items():
-        if ws is not None and ws.name == name:
+        if ws is not None and ws == _ws_get(name):
             return key
     return getattr(context.window_manager, "maya_menu_set", 'MODELING')
 
 
 def _ensure_ws(window, name):
     """Switch the window to a workspace, creating it (from Animation / Layout) when the file has none."""
-    ws = bpy.data.workspaces.get(name)
+    ws = _ws_get(name)
     if ws is None:
-        base = bpy.data.workspaces.get("Animation") or bpy.data.workspaces.get("Layout") or window.workspace
+        base = _ws_get("Animation") or _ws_get("Layout") or window.workspace
         before = set(bpy.data.workspaces)
         with bpy.context.temp_override(window=window, workspace=base):
             bpy.ops.workspace.duplicate()
         ws = next(w for w in bpy.data.workspaces if w not in before)
         ws.name = name
+        ws["runebox_name"] = name
     window.workspace = ws
     return ws
 
 
-class MAYA_OT_menu_set(Operator):
+class RUNEBOX_OT_menu_set(Operator):
     """Menu set = workspace: F2 Modeling, F3 Rigging, F4 Animation, F5 FX (Geometry Nodes), F6 Rendering (Shading)"""
-    bl_idname = "maya.menu_set"
+    bl_idname = "runebox.menu_set"
     bl_label = "Menu Set"
 
     set: EnumProperty(items=[(k, n, "") for k, n, _f in MENU_SETS])
@@ -1030,23 +1077,25 @@ class MAYA_OT_menu_set(Operator):
             return {'FINISHED'}
         try:
             _ensure_ws(context.window, SET_WS[self.set])
+            _fix_mode(context.window)
+            _WS_SEEN[context.window.as_pointer()] = context.window.workspace.name
         except Exception as ex:
             self.report({'WARNING'}, f"Workspace: {ex}")
         return {'FINISHED'}
 
 
-class MAYA_MT_menu_sets(Menu):
-    bl_idname = "MAYA_MT_menu_sets"
+class RUNEBOX_MT_menu_sets(Menu):
+    bl_idname = "RUNEBOX_MT_menu_sets"
     bl_label = "Menu Sets"
 
     def draw(self, context):
         for k, n, f in MENU_SETS:
-            self.layout.operator("maya.menu_set", text=f"{n}   ({f})",
+            self.layout.operator("runebox.menu_set", text=f"{n}   ({f})",
                                  icon='CHECKBOX_HLT' if _menu_set(context) == k else 'BLANK1').set = k
 
 
 def _menuset_items(context, M, O, menu_set=None):
-    """Menus of a Maya menu set (default: the current one) for the current mode."""
+    """Menus of a menu set (default: the current one) for the current mode."""
     s, mode = menu_set or _menu_set(context), context.mode
     if s == 'RIGGING':
         if mode == 'POSE':
@@ -1057,25 +1106,25 @@ def _menuset_items(context, M, O, menu_set=None):
                     M("Roll", "VIEW3D_MT_edit_armature_roll"), M("Names", "VIEW3D_MT_edit_armature_names")]
         if mode == 'PAINT_WEIGHT':
             return [M("Weights", "VIEW3D_MT_paint_weight")]
-        return [M("Skeleton", "MAYA_MT_set_skeleton"), M("Skin", "MAYA_MT_set_skin"),
+        return [M("Skeleton", "RUNEBOX_MT_set_skeleton"), M("Skin", "RUNEBOX_MT_set_skin"),
                 M("Deform", "OBJECT_MT_modifier_add_deform"), M("Constrain", "VIEW3D_MT_object_constraints"),
-                M("Control", "MAYA_MT_set_control"), O("Paint Weights", "object.mode_set", mode='WEIGHT_PAINT')]
+                M("Control", "RUNEBOX_MT_set_control"), O("Paint Weights", "object.mode_set", mode='WEIGHT_PAINT')]
     if s == 'ANIMATION':
-        return [M("Key", "MAYA_MT_set_key"), M("Playback", "MAYA_MT_set_playback"),
-                M("Visualize", "MAYA_MT_set_visualize"), M("Deform", "OBJECT_MT_modifier_add_deform"),
+        return [M("Key", "RUNEBOX_MT_set_key"), M("Playback", "RUNEBOX_MT_set_playback"),
+                M("Visualize", "RUNEBOX_MT_set_visualize"), M("Deform", "OBJECT_MT_modifier_add_deform"),
                 M("Constrain", "VIEW3D_MT_object_constraints"), M("Track", "VIEW3D_MT_object_track"),
-                O("Graph Editor", "maya.open_editor", ui_type='FCURVES', new_window=True),
-                O("Dope Sheet", "maya.open_editor", ui_type='DOPESHEET', new_window=True)]
+                O("Graph Editor", "runebox.open_editor", ui_type='FCURVES', new_window=True),
+                O("Dope Sheet", "runebox.open_editor", ui_type='DOPESHEET', new_window=True)]
     if s == 'FX':
-        return [M("Particles", "MAYA_MT_set_particles"), M("Fluids", "MAYA_MT_set_fluids"),
-                M("Cloth", "MAYA_MT_set_cloth"), M("Hair", "MAYA_MT_set_hair"),
-                M("Fields/Solvers", "MAYA_MT_set_fields"), M("Effects", "VIEW3D_MT_object_quick_effects"),
-                M("Geometry Nodes", "MAYA_MT_set_bifrost")]
+        return [M("Particles", "RUNEBOX_MT_set_particles"), M("Fluids", "RUNEBOX_MT_set_fluids"),
+                M("Cloth", "RUNEBOX_MT_set_cloth"), M("Hair", "RUNEBOX_MT_set_hair"),
+                M("Fields/Solvers", "RUNEBOX_MT_set_fields"), M("Effects", "VIEW3D_MT_object_quick_effects"),
+                M("Geometry Nodes", "RUNEBOX_MT_set_bifrost")]
     if s == 'RENDERING':
-        return [M("Lighting/Shading", "MAYA_MT_set_lighting"), M("Texturing", "MAYA_MT_set_texturing"),
-                M("Render", "TOPBAR_MT_render"), O("Hypershade", "maya.open_editor", ui_type='ShaderNodeTree', new_window=True),
-                O("Material View (6)", "maya.display", mode='6'), O("Rendered (7)", "maya.display", mode='7'),
-                O("Render View", "render.render", use_viewport=True)]
+        return [M("Lighting/Shading", "RUNEBOX_MT_set_lighting"), M("Texturing", "RUNEBOX_MT_set_texturing"),
+                M("Render", "TOPBAR_MT_render"), O("Shader Editor", "runebox.open_editor", ui_type='ShaderNodeTree', new_window=True),
+                O("Material View (6)", "runebox.display", mode='6'), O("Rendered (7)", "runebox.display", mode='7'),
+                O("Viewport Render", "render.render", use_viewport=True)]
     if mode == 'EDIT_MESH':
         return [M("Select", "VIEW3D_MT_select_edit_mesh"), M("Create", "VIEW3D_MT_mesh_add"),
                 M("Mesh", "VIEW3D_MT_edit_mesh"), M("Vertex", "VIEW3D_MT_edit_mesh_vertices"),
@@ -1090,19 +1139,19 @@ def _menuset_items(context, M, O, menu_set=None):
 
 
 def _modeling_items(context, M, O):
-    """Maya's Modeling menu set row; Edit Mesh follows the component mode."""
+    """The Modeling menu set row; Edit Mesh follows the component mode."""
     edit = context.mode == 'EDIT_MESH'
-    items = [M("Mesh", "MAYA_MT_hb_mesh")]
+    items = [M("Mesh", "RUNEBOX_MT_hb_mesh")]
     if edit:
         v, e, f = context.tool_settings.mesh_select_mode
         comp = ("VIEW3D_MT_edit_mesh_vertices" if v and not e and not f else
                 "VIEW3D_MT_edit_mesh_edges" if e and not v and not f else
                 "VIEW3D_MT_edit_mesh_faces" if f and not v and not e else "VIEW3D_MT_edit_mesh")
         items.append(M("Edit Mesh", comp))
-    items += [M("Mesh Tools", "MAYA_MT_hb_mesh_tools"), M("Mesh Display", "MAYA_MT_hb_mesh_display"),
+    items += [M("Mesh Tools", "RUNEBOX_MT_hb_mesh_tools"), M("Mesh Display", "RUNEBOX_MT_hb_mesh_display"),
               M("Curves", "VIEW3D_MT_curve_add"), M("Surfaces", "VIEW3D_MT_surface_add"),
               M("Deform", "OBJECT_MT_modifier_add_deform")]
-    items.append(M("UV", "VIEW3D_MT_uv_map") if edit else O("UV", "maya.workspace", name="UV Editing"))
+    items.append(M("UV", "VIEW3D_MT_uv_map") if edit else O("UV", "runebox.workspace", name="UV Editing"))
     items.append(M("Generate", "OBJECT_MT_modifier_add_generate"))
     return items
 
@@ -1130,12 +1179,12 @@ PANE_MENUS = {
 
 def centre_row(area, PIE):
     return [("Recent Commands", 'OP', ("screen.repeat_history", {})),
-            PIE("Blender", "MAYA_MT_zone_center") if area == 'VIEW_3D' else None,
-            PIE("WarmBox Controls", "MAYA_MT_hotbox_controls")]
+            PIE("Blender", "RUNEBOX_MT_zone_center") if area == 'VIEW_3D' else None,
+            PIE("WarmBox Controls", "RUNEBOX_MT_hotbox_controls")]
 
 
 def _hotbox_rows(context):
-    """Maya WarmBox: (rows above, centre row, rows below); item = (label, kind, payload)."""
+    """WarmBox: (rows above, centre row, rows below); item = (label, kind, payload)."""
     M = lambda label, name: (label, 'MENU', name)
     O = lambda label, op, **kw: (label, 'OP', (op, kw))
     PT = lambda label, name: (label, 'PANEL', name)
@@ -1152,11 +1201,11 @@ def _hotbox_rows(context):
                   M("Select", sel.get(mode, "VIEW3D_MT_select_object")),
                   M("Modify", "VIEW3D_MT_transform" if edit else "VIEW3D_MT_transform_object"),
                   M("Display", "VIEW3D_MT_edit_mesh_showhide" if edit else "VIEW3D_MT_object_showhide"),
-                  M("Windows", "MAYA_MT_editors"), O("Search", "wm.search_menu"), M("Help", "TOPBAR_MT_help")]
+                  M("Windows", "RUNEBOX_MT_editors"), O("Search", "wm.search_menu"), M("Help", "TOPBAR_MT_help")]
         pane = [M("View", "VIEW3D_MT_view"), PT("Shading", "VIEW3D_PT_shading"),
                 PT("Show", "VIEW3D_PT_overlay"), M("Panels", "VIEW3D_MT_view_cameras")]
     else:
-        common = [M("File", "TOPBAR_MT_file"), M("Edit", "TOPBAR_MT_edit"), M("Windows", "MAYA_MT_editors"),
+        common = [M("File", "TOPBAR_MT_file"), M("Edit", "TOPBAR_MT_edit"), M("Windows", "RUNEBOX_MT_editors"),
                   O("Search", "wm.search_menu"), M("Help", "TOPBAR_MT_help")]
         pane = [M(label, name) for label, name in PANE_MENUS.get(area, ())]
     above = []
@@ -1173,10 +1222,10 @@ def _hotbox_rows(context):
             key = _menu_set(context)
             below.append(_modeling_items(context, M, O) if key == 'MODELING' else _menuset_items(context, M, O, key))
         if prefs.hb_quick and mode in {'OBJECT', 'EDIT_MESH'}:
-            below.append([O("1", "maya.smooth_preview", level=1), O("2", "maya.smooth_preview", level=2),
-                          O("3", "maya.smooth_preview", level=3), O("4 Wire", "maya.display", mode='4'),
-                          O("5 Shaded", "maya.display", mode='5'), O("6 Tex", "maya.display", mode='6'),
-                          O("7 Lit", "maya.display", mode='7'),
+            below.append([O("1", "runebox.smooth_preview", level=1), O("2", "runebox.smooth_preview", level=2),
+                          O("3", "runebox.smooth_preview", level=3), O("4 Wire", "runebox.display", mode='4'),
+                          O("5 Shaded", "runebox.display", mode='5'), O("6 Tex", "runebox.display", mode='6'),
+                          O("7 Lit", "runebox.display", mode='7'),
                           O("History", "wm.context_toggle", data_path="scene.maya_construction_history")])
     ok = lambda it: it[1] not in {'MENU', 'PANEL', 'PIE'} or hasattr(bpy.types, it[2])
     return ([[i for i in r if ok(i)] for r in above], centre,
@@ -1283,9 +1332,9 @@ def _draw_hotbox(op):
             blf.draw(0, txt)
 
 
-class MAYA_OT_space(Operator):
-    """Tap Space: maximize panel. Hold Space: WarmBox (menu rows + 5 marking-menu zones)"""
-    bl_idname = "maya.space_hotbox"
+class RUNEBOX_OT_space(Operator):
+    """Tap Space: maximize panel. Hold Space: WarmBox (menu rows + 5 rune-menu zones)"""
+    bl_idname = "runebox.space_hotbox"
     bl_label = "WarmBox"
 
     def invoke(self, context, event):
@@ -1329,7 +1378,7 @@ class MAYA_OT_space(Operator):
         elif kind == 'PANEL':
             bpy.ops.wm.call_panel(name=payload, keep_open=True)
         elif kind == 'PIE':
-            bpy.ops.maya.marking_menu('INVOKE_DEFAULT', kind='MENU', menu=payload)
+            bpy.ops.runebox.rune_menu('INVOKE_DEFAULT', kind='MENU', menu=payload)
         else:
             opid, kw = payload
             mod, fn = opid.split(".")
@@ -1371,7 +1420,7 @@ class MAYA_OT_space(Operator):
             if item is not None:
                 self._run(item)
             else:
-                bpy.ops.maya.marking_menu('INVOKE_DEFAULT', kind='MENU', menu=ZONE_MENUS[zone][0])
+                bpy.ops.runebox.rune_menu('INVOKE_DEFAULT', kind='MENU', menu=ZONE_MENUS[zone][0])
             return {'FINISHED'}
         if event.type == 'ESC':
             self._stop(context)
@@ -1381,9 +1430,9 @@ class MAYA_OT_space(Operator):
         return {'PASS_THROUGH'}
 
 
-class MAYA_OT_toggle_panes(Operator):
-    """Show or hide every pane's menu bar or toolbar in this window (Maya: WarmBox Controls > Window)"""
-    bl_idname = "maya.toggle_panes"
+class RUNEBOX_OT_toggle_panes(Operator):
+    """Show or hide every pane's menu bar or toolbar in this window (WarmBox Controls > Window)"""
+    bl_idname = "runebox.toggle_panes"
     bl_label = "Toggle Pane Bars"
 
     what: EnumProperty(items=[('HEADER', "Menu Bars", ""), ('TOOLBAR', "Toolbars", "")])
@@ -1400,9 +1449,9 @@ class MAYA_OT_toggle_panes(Operator):
         return {'FINISHED'}
 
 
-class MAYA_MT_hotbox_controls(Menu):
+class RUNEBOX_MT_hotbox_controls(Menu):
     """WarmBox Controls: switch workspace (menu set) and choose what the WarmBox shows (remembered)"""
-    bl_idname = "MAYA_MT_hotbox_controls"
+    bl_idname = "RUNEBOX_MT_hotbox_controls"
     bl_label = "WarmBox Controls"
 
     def draw(self, context):
@@ -1416,10 +1465,10 @@ class MAYA_MT_hotbox_controls(Menu):
             return (n if n == SET_WS[key] else f"{n} ({SET_WS[key]})") + f"   {f}"
 
         def ms(key, layout=pie):
-            layout.operator("maya.menu_set", text=label(key), depress=cur == key).set = key
+            layout.operator("runebox.menu_set", text=label(key), depress=cur == key).set = key
 
         def ws(name):
-            pie.operator("maya.workspace", text=name, depress=wsname == name).name = name
+            pie.operator("runebox.workspace", text=name, depress=wsname == name).name = name
 
         ms('RENDERING')                                   # W
         ms('ANIMATION')                                   # E
@@ -1436,8 +1485,8 @@ class MAYA_MT_hotbox_controls(Menu):
         rows.prop(prefs, "hb_alpha", text="Transparency", slider=True)
         rows.separator()
         rows.label(text="Window")
-        rows.operator("maya.toggle_panes", text="Show / Hide Pane Menubars").what = 'HEADER'
-        rows.operator("maya.toggle_panes", text="Show / Hide Pane Toolbars").what = 'TOOLBAR'
+        rows.operator("runebox.toggle_panes", text="Show / Hide Pane Menubars").what = 'HEADER'
+        rows.operator("runebox.toggle_panes", text="Show / Hide Pane Toolbars").what = 'TOOLBAR'
         rows.prop(context.screen, "show_statusbar", text="Show Status Line")
         box.prop(prefs, "hb_locked", text="Lock WarmBox Controls", icon='LOCKED' if prefs.hb_locked else 'UNLOCKED')
         ms('MODELING')                                    # N
@@ -1450,14 +1499,14 @@ class MAYA_MT_hotbox_controls(Menu):
 # Maya menu-set menus Blender has no single menu for: label -> items
 # item: ("op.idname", "Label", {props}) | ("MENU_MT_name", "Label") | None (separator)
 SET_MENUS = {
-    "MAYA_MT_set_skeleton": ("Skeleton", [
+    "RUNEBOX_MT_set_skeleton": ("Skeleton", [
         ("object.armature_add", "Create Joints"), ("object.mode_set", "Edit Joints", {"mode": 'EDIT'}),
         ("object.mode_set", "Pose", {"mode": 'POSE'}), None,
         ("armature.extrude_move", "Insert Joint (extrude)"), ("armature.subdivide", "Split Joint"),
         ("armature.symmetrize", "Mirror Joints"), ("armature.calculate_roll", "Orient Joint"),
         ("VIEW3D_MT_edit_armature_parent", "Connect / Disconnect"), None,
         ("pose.ik_add", "Create IK Handle"), ("VIEW3D_MT_pose_ik", "IK")]),
-    "MAYA_MT_set_skin": ("Skin", [
+    "RUNEBOX_MT_set_skin": ("Skin", [
         ("object.parent_set", "Bind Skin (automatic weights)", {"type": 'ARMATURE_AUTO'}),
         ("object.parent_set", "Bind Skin (envelopes)", {"type": 'ARMATURE_ENVELOPE'}),
         ("object.parent_set", "Bind Skin (empty groups)", {"type": 'ARMATURE_NAME'}),
@@ -1466,11 +1515,11 @@ SET_MENUS = {
         ("object.vertex_group_normalize_all", "Normalize Weights"),
         ("object.vertex_group_mirror", "Mirror Skin Weights"),
         ("object.data_transfer", "Copy Skin Weights", {"data_type": 'VGROUP_WEIGHTS'})]),
-    "MAYA_MT_set_control": ("Control", [
+    "RUNEBOX_MT_set_control": ("Control", [
         ("object.empty_add", "Locator", {"type": 'PLAIN_AXES'}), ("object.empty_add", "Control Circle", {"type": 'CIRCLE'}),
         ("object.empty_add", "Control Cube", {"type": 'CUBE'}), None,
         ("VIEW3D_MT_object_constraints", "Constraints"), ("screen.drivers_editor_show", "Driver Editor")]),
-    "MAYA_MT_set_key": ("Key", [
+    "RUNEBOX_MT_set_key": ("Key", [
         ("anim.keyframe_insert_by_name", "Set Key (S)", {"type": "LocRotScale"}),
         ("anim.keyframe_insert_by_name", "Key Translate (Shift+W)", {"type": "Location"}),
         ("anim.keyframe_insert_by_name", "Key Rotate (Shift+E)", {"type": "Rotation"}),
@@ -1478,45 +1527,45 @@ SET_MENUS = {
         ("anim.keyframe_delete_v3d", "Delete Key"), ("anim.keyframe_clear_v3d", "Clear Keys"),
         ("anim.keying_set_active_set", "Set Keying Set"), ("nla.bake", "Bake Simulation"),
         ("VIEW3D_MT_object_animation", "More")]),
-    "MAYA_MT_set_playback": ("Playback", [
+    "RUNEBOX_MT_set_playback": ("Playback", [
         ("screen.animation_play", "Play (Alt+V)"), ("screen.animation_play", "Play Backwards", {"reverse": True}),
         ("screen.animation_cancel", "Stop"), None,
         ("screen.frame_jump", "Go to Start", {"end": False}), ("screen.frame_jump", "Go to End", {"end": True}),
         ("screen.keyframe_jump", "Next Key (.)", {"next": True}), ("screen.keyframe_jump", "Previous Key (,)", {"next": False}),
         ("screen.marker_jump", "Next Marker", {"next": True})]),
-    "MAYA_MT_set_visualize": ("Visualize", [
+    "RUNEBOX_MT_set_visualize": ("Visualize", [
         ("object.paths_calculate", "Create Motion Trail"), ("object.paths_clear", "Delete Motion Trail")]),
-    "MAYA_MT_set_particles": ("Particles", [
+    "RUNEBOX_MT_set_particles": ("Particles", [
         ("object.particle_system_add", "Create Emitter"), ("object.quick_fur", "Quick Fur"),
         ("object.quick_explode", "Quick Explode"), ("ptcache.bake_all", "Bake Particles", {"bake": True}),
         ("ptcache.free_bake_all", "Free Bake")]),
-    "MAYA_MT_set_fluids": ("Fluids", [
+    "RUNEBOX_MT_set_fluids": ("Fluids", [
         ("object.quick_smoke", "Quick Smoke / Fire"), ("object.quick_liquid", "Quick Liquid"),
         ("object.modifier_add", "Fluid Modifier", {"type": 'FLUID'})]),
-    "MAYA_MT_set_cloth": ("Cloth", [
+    "RUNEBOX_MT_set_cloth": ("Cloth", [
         ("object.modifier_add", "Create Cloth", {"type": 'CLOTH'}),
         ("object.modifier_add", "Create Passive Collider", {"type": 'COLLISION'}),
         ("object.modifier_add", "Soft Body", {"type": 'SOFT_BODY'})]),
-    "MAYA_MT_set_hair": ("Hair", [
+    "RUNEBOX_MT_set_hair": ("Hair", [
         ("object.curves_empty_hair_add", "Create Hair (curves)"), ("object.quick_fur", "Quick Fur"),
         ("object.mode_set", "Groom (sculpt curves)", {"mode": 'SCULPT_CURVES'})]),
-    "MAYA_MT_set_fields": ("Fields/Solvers", [
+    "RUNEBOX_MT_set_fields": ("Fields/Solvers", [
         ("object.effector_add", "Wind", {"type": 'WIND'}), ("object.effector_add", "Turbulence", {"type": 'TURBULENCE'}),
         ("object.effector_add", "Vortex", {"type": 'VORTEX'}), ("object.effector_add", "Drag", {"type": 'DRAG'}),
         ("object.effector_add", "Force (Radial)", {"type": 'FORCE'}), None,
         ("rigidbody.object_add", "Create Active Rigid Body", {"type": 'ACTIVE'}),
         ("rigidbody.object_add", "Create Passive Rigid Body", {"type": 'PASSIVE'}),
         ("rigidbody.world_add", "Rigid Body Solver")]),
-    "MAYA_MT_set_bifrost": ("Geometry Nodes", [
+    "RUNEBOX_MT_set_bifrost": ("Geometry Nodes", [
         ("object.modifier_add", "Add Geometry Nodes", {"type": 'NODES'}),
-        ("maya.workspace", "Geometry Nodes Workspace", {"name": "Geometry Nodes"})]),
-    "MAYA_MT_set_lighting": ("Lighting/Shading", [
+        ("runebox.workspace", "Geometry Nodes Workspace", {"name": "Geometry Nodes"})]),
+    "RUNEBOX_MT_set_lighting": ("Lighting/Shading", [
         ("VIEW3D_MT_light_add", "Create Light"), ("object.camera_add", "Create Camera"), None,
-        ("maya.assign_material", "Assign New Material", {"name": ""}), ("MAYA_MT_assign_existing", "Assign Existing Material"),
+        ("runebox.assign_material", "Assign New Material", {"name": ""}), ("RUNEBOX_MT_assign_existing", "Assign Existing Material"),
         ("object.material_slot_copy", "Copy Material to Selected"),
         ("object.light_linking_receiver_collection_new", "Light Linking")]),
-    "MAYA_MT_set_texturing": ("Texturing", [
-        ("maya.workspace", "UV Editor", {"name": "UV Editing"}), ("maya.workspace", "3D Paint", {"name": "Texture Paint"}),
+    "RUNEBOX_MT_set_texturing": ("Texturing", [
+        ("runebox.workspace", "UV Editor", {"name": "UV Editing"}), ("runebox.workspace", "3D Paint", {"name": "Texture Paint"}),
         ("object.bake_image", "Bake Textures"), ("VIEW3D_MT_uv_map", "UV Mapping")]),
 }
 
@@ -1545,9 +1594,9 @@ def _make_set_menu(idname, label, items):
 SET_MENU_CLASSES = [_make_set_menu(k, lab, it) for k, (lab, it) in SET_MENUS.items()]
 
 
-class MAYA_MT_hb_mesh(Menu):
-    """Maya Modeling > Mesh"""
-    bl_idname = "MAYA_MT_hb_mesh"
+class RUNEBOX_MT_hb_mesh(Menu):
+    """Modeling > Mesh"""
+    bl_idname = "RUNEBOX_MT_hb_mesh"
     bl_label = "Mesh"
 
     def draw(self, context):
@@ -1555,10 +1604,10 @@ class MAYA_MT_hb_mesh(Menu):
         edit = context.mode == 'EDIT_MESH'
         lay.operator("object.modifier_add", text="Booleans", icon='MOD_BOOLEAN').type = 'BOOLEAN'
         lay.operator("object.join", text="Combine")
-        lay.operator("maya.separate", text="Separate")
+        lay.operator("runebox.separate", text="Separate")
         lay.separator()
-        lay.operator("maya.history_op", text="Smooth").kind = 'SMOOTH_FACES'
-        lay.operator("maya.history_op", text="Mirror").kind = 'MIRROR'
+        lay.operator("runebox.history_op", text="Smooth").kind = 'SMOOTH_FACES'
+        lay.operator("runebox.history_op", text="Mirror").kind = 'MIRROR'
         lay.operator("object.modifier_add", text="Reduce").type = 'DECIMATE'
         lay.separator()
         if edit:
@@ -1572,36 +1621,36 @@ class MAYA_MT_hb_mesh(Menu):
             _er(lay, "Quadrangulate", op="mesh.tris_convert_to_quads", mode='FACE', select_all=True)
             _er(lay, "Cleanup (Merge by Distance)", op="mesh.remove_doubles", mode='VERT', select_all=True)
         lay.separator()
-        lay.operator("maya.delete_history", text="Delete History")
+        lay.operator("runebox.delete_history", text="Delete History")
 
 
-class MAYA_MT_hb_mesh_tools(Menu):
-    """Maya Modeling > Mesh Tools"""
-    bl_idname = "MAYA_MT_hb_mesh_tools"
+class RUNEBOX_MT_hb_mesh_tools(Menu):
+    """Modeling > Mesh Tools"""
+    bl_idname = "RUNEBOX_MT_hb_mesh_tools"
     bl_label = "Mesh Tools"
 
     def draw(self, context):
         lay = self.layout
         _er(lay, "Append to Polygon", tool="builtin.poly_build")
-        lay.operator("maya.create_polygon", text="Create Polygon")
+        lay.operator("runebox.create_polygon", text="Create Polygon")
         _er(lay, "Insert Edge Loop", op="mesh.loopcut_slide", mode='EDGE')
-        _er(lay, "Multi-Cut", op="mesh.knife_tool")
+        _er(lay, "Knife", op="mesh.knife_tool")
         _er(lay, "Offset Edge Loop", op="mesh.offset_edge_loops_slide", mode='EDGE')
-        _er(lay, "Quad Draw", tool="builtin.poly_build")
+        _er(lay, "Poly Build", tool="builtin.poly_build")
         _er(lay, "Slide Edge", op="transform.edge_slide", mode='EDGE')
-        _er(lay, "Target Weld", op="maya.target_weld", mode='VERT')
+        _er(lay, "Weld to Target", op="runebox.target_weld", mode='VERT')
         _er(lay, "Crease", op="transform.edge_crease", mode='EDGE')
         lay.operator("object.mode_set", text="Sculpting Tools").mode = 'SCULPT'
 
 
-class MAYA_MT_hb_mesh_display(Menu):
-    """Maya Modeling > Mesh Display"""
-    bl_idname = "MAYA_MT_hb_mesh_display"
+class RUNEBOX_MT_hb_mesh_display(Menu):
+    """Modeling > Mesh Display"""
+    bl_idname = "RUNEBOX_MT_hb_mesh_display"
     bl_label = "Mesh Display"
 
     def draw(self, context):
         lay = self.layout
-        lay.menu("MAYA_MT_soften_harden", text="Soften / Harden")
+        lay.menu("RUNEBOX_MT_soften_harden", text="Soften / Harden")
         if context.mode == 'EDIT_MESH':
             lay.menu("VIEW3D_MT_edit_mesh_normals", text="Normals")
         lay.separator()
@@ -1610,20 +1659,20 @@ class MAYA_MT_hb_mesh_display(Menu):
             lay.prop(sd.overlay, "show_face_orientation", text="Face Orientation (Normals)")
             lay.prop(sd.shading, "show_backface_culling", text="Backface Culling")
         lay.separator()
-        lay.operator("maya.smooth_preview", text="Smooth Preview Off (1)").level = 1
-        lay.operator("maya.smooth_preview", text="Smooth Preview Cage (2)").level = 2
-        lay.operator("maya.smooth_preview", text="Smooth Preview (3)").level = 3
+        lay.operator("runebox.smooth_preview", text="Smooth Preview Off (1)").level = 1
+        lay.operator("runebox.smooth_preview", text="Smooth Preview Cage (2)").level = 2
+        lay.operator("runebox.smooth_preview", text="Smooth Preview (3)").level = 3
 
 
-class MAYA_OT_workspace(Operator):
+class RUNEBOX_OT_workspace(Operator):
     """Switch workspace (panel layout)"""
-    bl_idname = "maya.workspace"
+    bl_idname = "runebox.workspace"
     bl_label = "Workspace"
 
     name: bpy.props.StringProperty()
 
     def execute(self, context):
-        ws = bpy.data.workspaces.get(self.name)
+        ws = _ws_get(self.name)
         if ws is None:
             self.report({'WARNING'}, f"No workspace '{self.name}'")
             return {'CANCELLED'}
@@ -1631,9 +1680,9 @@ class MAYA_OT_workspace(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_tool_key(Operator):
-    """Tap: set tool. Hold + LMB: tool marking menu (like Maya Q/W/E/R)"""
-    bl_idname = "maya.tool_key"
+class RUNEBOX_OT_tool_key(Operator):
+    """Tap: set tool. Hold + LMB: tool rune menu (Q/W/E/R)"""
+    bl_idname = "runebox.tool_key"
     bl_label = "Tool Key"
 
     tool: EnumProperty(items=[('Q', "Q", ""), ('W', "W", ""), ('E', "E", ""), ('R', "R", "")])
@@ -1653,7 +1702,7 @@ class MAYA_OT_tool_key(Operator):
         if event.type == self.tool:
             return {'FINISHED'} if event.value == 'RELEASE' else {'RUNNING_MODAL'}
         if event.type == 'LEFTMOUSE' and event.value == 'PRESS':
-            bpy.ops.wm.call_menu_pie(name="MAYA_MT_tool_" + self.tool.lower())
+            bpy.ops.wm.call_menu_pie(name="RUNEBOX_MT_tool_" + self.tool.lower())
             return {'FINISHED'}
         if event.value == 'PRESS' and event.type not in {
                 'MOUSEMOVE', 'INBETWEEN_MOUSEMOVE', 'TIMER', 'LEFT_SHIFT', 'RIGHT_SHIFT',
@@ -1665,8 +1714,8 @@ class MAYA_OT_tool_key(Operator):
 # --------------------------------------------------------------------------
 # WarmBox
 # --------------------------------------------------------------------------
-class MAYA_MT_hotbox(Menu):
-    bl_idname = "MAYA_MT_hotbox"
+class RUNEBOX_MT_hotbox(Menu):
+    bl_idname = "RUNEBOX_MT_hotbox"
     bl_label = "WarmBox"
 
     def draw(self, context):
@@ -1708,19 +1757,19 @@ class MAYA_MT_hotbox(Menu):
             layout.separator()
             row = layout.row(align=True)
             for lvl, txt in ((1, "1 Base"), (2, "2 Cage"), (3, "3 Smooth")):
-                row.operator("maya.smooth_preview", text=txt).level = lvl
+                row.operator("runebox.smooth_preview", text=txt).level = lvl
             row.separator()
             for m, txt in (('4', "4 Wire"), ('5', "5 Shaded"), ('6', "6 Textured"), ('7', "7 Lit")):
-                row.operator("maya.display", text=txt).mode = m
+                row.operator("runebox.display", text=txt).mode = m
             row = layout.row(align=True)
             for m, txt in (('OBJECT', "F8 Object"), ('VERT', "F9 Vertex"),
                            ('EDGE', "F10 Edge"), ('FACE', "F11 Face")):
-                row.operator("maya.component_mode", text=txt).mode = m
+                row.operator("runebox.component_mode", text=txt).mode = m
             row = layout.row(align=True)
             row.operator("screen.screen_full_area", text="Maximize").use_hide_panels = False
             row.operator("screen.screen_full_area", text="Hide all UI").use_hide_panels = True
-            row.operator("maya.channel_box", text="Channel Box (Ctrl+A)")
-            row.operator("maya.setup_layout", text="Outliner + Channel Box")
+            row.operator("runebox.channel_box", text="Channels (Ctrl+A)")
+            row.operator("runebox.setup_layout", text="Outliner + Channels")
             row.prop(context.scene, "maya_construction_history", text="History")
             row.operator("wm.context_toggle", text="Toolbar (T)").data_path = "space_data.show_region_toolbar"
             row = layout.row(align=True)
@@ -1730,9 +1779,9 @@ class MAYA_MT_hotbox(Menu):
 
 
 # --------------------------------------------------------------------------
-# marking menus (pies), laid out as Maya's contextual marking menus.
+# rune menus (pies), laid out as Maya's contextual rune menus.
 # Blender slot order: W, E, S, N, NW, NE, SW, SE. Maya puts an extra list under
-# the S item; Blender gives a column slot no flick direction, so maya.marking_menu
+# the S item; Blender gives a column slot no flick direction, so runebox.rune_menu
 # watches the RMB release and runs the S item itself (see _MM["south"]).
 # --------------------------------------------------------------------------
 _MM = {"target": "", "south": None}
@@ -1740,7 +1789,7 @@ _RUNE_LAST = [[], ""]          # last mark: directions, item path (for tests / f
 
 
 # --------------------------------------------------------------------------
-# user marking menu file (Maya's *UserMM.mel idea): your own items on top of the
+# user rune menu file (Maya's *UserMM.mel idea): your own items on top of the
 # defaults, in a file outside the add-on, so updates never overwrite it
 # --------------------------------------------------------------------------
 SLOTS = ("W", "E", "S", "N", "NW", "NE", "SW", "SE")
@@ -1748,7 +1797,7 @@ USER_MM_FILE = "runebox_user.py"
 OLD_USER_MM_FILE = "maya_flow_user.py"      # name before the RuneBox rename
 _user_cache = {"mtime": None, "data": {}}
 
-USER_MM_TEMPLATE = """# MayaFlow: your own marking menu items. This file is not overwritten by add-on updates.
+USER_MM_TEMPLATE = """# RuneBox: your own rune menu items. This file is not overwritten by add-on updates.
 # Saved changes apply the next time a menu opens.
 #
 # Menus:  EMPTY (RMB over empty space)   COMPONENTS (RMB over an object)
@@ -1783,7 +1832,7 @@ USER_MM_TEMPLATE = """# MayaFlow: your own marking menu items. This file is not 
 
 
 def _user_mm_path():
-    """The user's own marking menu file, in the extension's user folder (kept across updates)."""
+    """The user's own rune menu file, in the extension's user folder (kept across updates)."""
     import os, shutil
     try:
         path = os.path.join(bpy.utils.extension_path_user(__package__, create=True), USER_MM_FILE)
@@ -1829,6 +1878,10 @@ def _draw_user_item(layout, item):
         return None
     try:
         idname, label = item[0], item[1]
+        if idname.startswith("maya."):          # files written for 1.0.0
+            idname = "runebox." + idname[5:]
+        if idname == "runebox.marking_menu":
+            idname = "runebox.rune_menu"
         props = item[2] if len(item) > 2 else {}
         if "_MT_" in idname:
             layout.menu(idname, text=label, icon='RIGHTARROW_THIN')
@@ -1844,7 +1897,7 @@ def _draw_user_item(layout, item):
         return (idname, dict(props))
     except Exception as ex:
         layout.label(text=f"? {item!r:.40}", icon='ERROR')
-        print("RuneBox: bad user marking menu item", item, ex)
+        print("RuneBox: bad user rune menu item", item, ex)
         return None
 
 
@@ -1882,7 +1935,7 @@ class _UserPie:
 
 
 def _south(pie, idname, text, icon='NONE', **props):
-    """S slot: the S item with Maya's list under it. Returns the list column."""
+    """S slot: the S item with its list under it. Returns the list column."""
     user = {}
     if isinstance(pie, _UserPie):
         user = pie.user
@@ -1904,7 +1957,7 @@ def _south(pie, idname, text, icon='NONE', **props):
     return _OptCol(box)
 
 
-OB_SKIP = {"transform", "wm", "view3d", "screen", "maya", "object.mode_set"}
+OB_SKIP = {"transform", "wm", "view3d", "screen", "runebox", "maya", "object.mode_set"}
 
 
 def _has_options(idname):
@@ -1936,7 +1989,7 @@ class _OptOp:
 
 
 class _OptCol:
-    """Marking-menu list: a command with settings gets Maya's option box (gear) next to it."""
+    """Rune-menu list: a command with settings gets an option box (gear) next to it."""
     def __init__(self, layout):
         self._l = layout
 
@@ -1945,7 +1998,7 @@ class _OptCol:
             return self._l.operator(idname, text=text, icon=icon, **kw)
         row = self._l.row(align=True)
         op = row.operator(idname, text=text, icon=icon, **kw)
-        box = row.operator("maya.option_box", text="", icon='PREFERENCES')
+        box = row.operator("runebox.option_box", text="", icon='PREFERENCES')
         box.op = idname
         return _OptOp(op, box)
 
@@ -1953,9 +2006,9 @@ class _OptCol:
         return getattr(self._l, k)
 
 
-class MAYA_OT_option_box(Operator):
+class RUNEBOX_OT_option_box(Operator):
     """Option box: run the command and open its settings (Adjust Last Operation) right away"""
-    bl_idname = "maya.option_box"
+    bl_idname = "runebox.option_box"
     bl_label = "Option Box"
 
     op: StringProperty()
@@ -1982,8 +2035,8 @@ class MAYA_OT_option_box(Operator):
 
 
 def _er(layout, text, op="", tool="", mode="", select_all=False, icon='NONE'):
-    """Edit-mode tool called from object mode (Maya's object Shift+RMB menu)."""
-    o = layout.operator("maya.edit_run", text=text, icon=icon)
+    """Edit-mode tool called from object mode (object Shift+RMB menu)."""
+    o = layout.operator("runebox.edit_run", text=text, icon=icon)
     o.op, o.tool, o.mode, o.select_all = op, tool, mode, select_all
     return o
 
@@ -1993,7 +2046,7 @@ def _tool(layout, text, idname, icon='NONE'):
 
 
 def _hit_object(context, event):
-    """Object under the mouse (Maya menus depend on it), or None."""
+    """Object under the mouse (menus depend on it), or None."""
     region, rv3d = context.region, context.region_data
     if region is None or rv3d is None:
         return None
@@ -2008,13 +2061,13 @@ def _hit_object(context, event):
 def _op_state(wm, win):
     """What has run so far: last registered operator and running modal operators (ours excluded)."""
     last = wm.operators[-1].as_pointer() if len(wm.operators) else 0
-    modal = [o.as_pointer() for o in win.modal_operators if o.bl_idname != "MAYA_OT_marking_menu"]
+    modal = [o.as_pointer() for o in win.modal_operators if o.bl_idname != "RUNEBOX_OT_rune_menu"]
     return last, modal
 
 
 # --------------------------------------------------------------------------
-# Runes: a fast stroke runs the marking-menu item without drawing the menu.
-# Each bend of the stroke goes one sub-menu deeper (Maya marking-menu "marks").
+# Runes: a fast stroke runs the rune-menu item without drawing the menu.
+# Each bend of the stroke goes one sub-menu deeper (Maya rune-menu "marks").
 # --------------------------------------------------------------------------
 class _RecProps:
     """Stands in for OperatorProperties while a menu is recorded."""
@@ -2173,10 +2226,10 @@ def _rune_run(item, ctx):
     bpy.app.timers.register(run, first_interval=0.01)
 
 
-class MAYA_OT_marking_menu(Operator):
-    """Maya contextual marking menu: RMB components, Shift tools, Ctrl convert, Ctrl+Shift tool options"""
-    bl_idname = "maya.marking_menu"
-    bl_label = "Marking Menu"
+class RUNEBOX_OT_rune_menu(Operator):
+    """Contextual rune menu: RMB components, Shift tools, Ctrl convert, Ctrl+Shift tool options"""
+    bl_idname = "runebox.rune_menu"
+    bl_label = "Rune Menu"
 
     kind: EnumProperty(items=[('COMPONENTS', "Components", ""), ('TOOLS', "Tools", ""),
                               ('CONVERT', "Convert", ""), ('OPTIONS', "Tool Options", ""),
@@ -2193,13 +2246,13 @@ class MAYA_OT_marking_menu(Operator):
         elif self.kind == 'COMPONENTS':
             obj = hit or (context.active_object if context.mode != 'OBJECT' else None)
             kind = obj.type if obj else None
-            menu = ("MAYA_MT_mm_empty" if obj is None else
-                    "MAYA_MT_mm_components" if kind == 'MESH' else
-                    "MAYA_MT_mm_curve_components" if kind in {'CURVE', 'SURFACE'} else
-                    "MAYA_MT_mm_armature_components" if kind == 'ARMATURE' else "MAYA_MT_mm_other_components")
+            menu = ("RUNEBOX_MT_mm_empty" if obj is None else
+                    "RUNEBOX_MT_mm_components" if kind == 'MESH' else
+                    "RUNEBOX_MT_mm_curve_components" if kind in {'CURVE', 'SURFACE'} else
+                    "RUNEBOX_MT_mm_armature_components" if kind == 'ARMATURE' else "RUNEBOX_MT_mm_other_components")
         else:
-            menu = {'TOOLS': "MAYA_MT_mm_tools", 'CONVERT': "MAYA_MT_mm_convert",
-                    'OPTIONS': "MAYA_MT_mm_options"}[self.kind]
+            menu = {'TOOLS': "RUNEBOX_MT_mm_tools", 'CONVERT': "RUNEBOX_MT_mm_convert",
+                    'OPTIONS': "RUNEBOX_MT_mm_options"}[self.kind]
         self.menu_id = menu
         self.start = (event.mouse_x, event.mouse_y)
         self.mouse = self.start
@@ -2222,8 +2275,8 @@ class MAYA_OT_marking_menu(Operator):
         return {'RUNNING_MODAL'}
 
     def _open_pie(self, context):
-        """Hand over to a fresh marking menu that opens the pie (its handler must sit above the pie's)."""
-        bpy.ops.maya.marking_menu('INVOKE_DEFAULT', kind='MENU', menu=self.menu_id, direct=True)
+        """Hand over to a fresh rune menu that opens the pie (its handler must sit above the pie's)."""
+        bpy.ops.runebox.rune_menu('INVOKE_DEFAULT', kind='MENU', menu=self.menu_id, direct=True)
         return self._finish({'FINISHED', 'PASS_THROUGH'})
 
     def _draw(self):
@@ -2319,7 +2372,7 @@ class MAYA_OT_marking_menu(Operator):
                             mod, name = south[0].split(".")
                             getattr(getattr(bpy.ops, mod), name)('INVOKE_DEFAULT', **south[1])
                     except Exception as ex:
-                        print("RuneBox: marking menu S item failed:", ex)
+                        print("RuneBox: rune menu S item failed:", ex)
                 bpy.app.timers.register(run, first_interval=0.02)
                 # pass the release on: with no item in that direction the pie closes itself
                 return self._finish({'FINISHED', 'PASS_THROUGH'})
@@ -2329,9 +2382,9 @@ class MAYA_OT_marking_menu(Operator):
         return {'PASS_THROUGH'}
 
 
-class MAYA_OT_edit_run(Operator):
-    """Enter component mode and start a tool or command (Maya runs these straight from object mode)"""
-    bl_idname = "maya.edit_run"
+class RUNEBOX_OT_edit_run(Operator):
+    """Enter component mode and start a tool or command (they run straight from object mode)"""
+    bl_idname = "runebox.edit_run"
     bl_label = "Run in Component Mode"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -2359,17 +2412,17 @@ class MAYA_OT_edit_run(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_create_polygon(Operator):
+class RUNEBOX_OT_create_polygon(Operator):
     """Create Polygon Tool: new empty mesh, Ctrl+click to place points (Poly Build)"""
-    bl_idname = "maya.create_polygon"
+    bl_idname = "runebox.create_polygon"
     bl_label = "Create Polygon Tool"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
-        me = bpy.data.meshes.new("polySurface")
-        obj = bpy.data.objects.new("polySurface", me)
+        me = bpy.data.meshes.new("Mesh")
+        obj = bpy.data.objects.new("Mesh", me)
         context.collection.objects.link(obj)
         obj.location = context.scene.cursor.location
         for o in context.selected_objects:
@@ -2382,9 +2435,9 @@ class MAYA_OT_create_polygon(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_assign_material(Operator):
+class RUNEBOX_OT_assign_material(Operator):
     """Assign a material (empty name = Assign New Material) to the selected objects or faces"""
-    bl_idname = "maya.assign_material"
+    bl_idname = "runebox.assign_material"
     bl_label = "Assign Material"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -2421,10 +2474,10 @@ class MAYA_OT_assign_material(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_user_menus(Operator):
-    """Open your own marking menu file (created with examples the first time)"""
-    bl_idname = "maya.user_menus"
-    bl_label = "Edit My Marking Menus"
+class RUNEBOX_OT_user_menus(Operator):
+    """Open your own rune menu file (created with examples the first time)"""
+    bl_idname = "runebox.user_menus"
+    bl_label = "Edit My Rune Menus"
 
     def execute(self, context):
         import os
@@ -2445,43 +2498,43 @@ class MAYA_OT_user_menus(Operator):
         return {'FINISHED'}
 
 
-class MAYA_MT_assign_existing(Menu):
-    bl_idname = "MAYA_MT_assign_existing"
+class RUNEBOX_MT_assign_existing(Menu):
+    bl_idname = "RUNEBOX_MT_assign_existing"
     bl_label = "Assign Existing Material"
 
     def draw(self, context):
         for m in bpy.data.materials:
-            self.layout.operator("maya.assign_material", text=m.name, icon='MATERIAL').name = m.name
+            self.layout.operator("runebox.assign_material", text=m.name, icon='MATERIAL').name = m.name
         if not bpy.data.materials:
             self.layout.label(text="No materials")
 
 
-class MAYA_MT_merge_verts(Menu):
-    bl_idname = "MAYA_MT_merge_verts"
+class RUNEBOX_MT_merge_verts(Menu):
+    bl_idname = "RUNEBOX_MT_merge_verts"
     bl_label = "Merge Vertices"
 
     def draw(self, context):
         lay = self.layout
-        lay.operator("maya.history_op", text="Merge").kind = 'MERGE'
+        lay.operator("runebox.history_op", text="Merge").kind = 'MERGE'
         lay.operator("mesh.merge", text="Merge To Center").type = 'CENTER'
         lay.operator("mesh.merge", text="Merge At Last").type = 'LAST'
-        lay.operator("maya.target_weld", text="Target Weld")
+        lay.operator("runebox.target_weld", text="Weld to Target")
 
 
-class MAYA_MT_merge_edges(Menu):
-    bl_idname = "MAYA_MT_merge_edges"
+class RUNEBOX_MT_merge_edges(Menu):
+    bl_idname = "RUNEBOX_MT_merge_edges"
     bl_label = "Merge/Collapse Edges"
 
     def draw(self, context):
         lay = self.layout
-        lay.operator("maya.history_op", text="Merge").kind = 'MERGE'
+        lay.operator("runebox.history_op", text="Merge").kind = 'MERGE'
         lay.operator("mesh.merge", text="Collapse").type = 'COLLAPSE'
         lay.operator("mesh.merge", text="Merge To Center").type = 'CENTER'
-        lay.operator("maya.target_weld", text="Target Weld")
+        lay.operator("runebox.target_weld", text="Weld to Target")
 
 
-class MAYA_MT_spin_edge(Menu):
-    bl_idname = "MAYA_MT_spin_edge"
+class RUNEBOX_MT_spin_edge(Menu):
+    bl_idname = "RUNEBOX_MT_spin_edge"
     bl_label = "Flip/Spin Edge"
 
     def draw(self, context):
@@ -2489,8 +2542,8 @@ class MAYA_MT_spin_edge(Menu):
         self.layout.operator("mesh.edge_rotate", text="Spin Edge Backward").use_ccw = True
 
 
-class MAYA_MT_soften_harden(Menu):
-    bl_idname = "MAYA_MT_soften_harden"
+class RUNEBOX_MT_soften_harden(Menu):
+    bl_idname = "RUNEBOX_MT_soften_harden"
     bl_label = "Soften/Harden Edges"
 
     def draw(self, context):
@@ -2520,23 +2573,23 @@ def _make_sub_pie(src):
                     setattr(op, k, v)
             elif it[0] == 'menu':
                 pie.menu(it[1], text=it[3])
-    name = "MAYA_MT_pie_" + src.bl_idname[8:]
+    name = "RUNEBOX_MT_pie_" + src.bl_idname[8:]
     return type(name, (Menu,), {"bl_idname": name, "bl_label": src.bl_label, "draw": draw})
 
 
-SUB_PIE_CLASSES = [_make_sub_pie(c) for c in (MAYA_MT_merge_verts, MAYA_MT_merge_edges,
-                                              MAYA_MT_spin_edge, MAYA_MT_soften_harden)]
+SUB_PIE_CLASSES = [_make_sub_pie(c) for c in (RUNEBOX_MT_merge_verts, RUNEBOX_MT_merge_edges,
+                                              RUNEBOX_MT_spin_edge, RUNEBOX_MT_soften_harden)]
 
 
 def _sub(pie, menu, text):
-    """Pie item that opens a radial sub-menu at the cursor (Maya sub marking menu)."""
-    pie.operator("wm.call_menu_pie", text=text, icon='RIGHTARROW_THIN').name = "MAYA_MT_pie_" + menu[8:]
+    """Pie item that opens a radial sub-menu at the cursor (sub-menu)."""
+    pie.operator("wm.call_menu_pie", text=text, icon='RIGHTARROW_THIN').name = "RUNEBOX_MT_pie_" + menu[8:]
 
 
-class MAYA_MT_mm_empty(Menu):
-    """RMB over empty space: Select All (S), as in Maya"""
-    bl_idname = "MAYA_MT_mm_empty"
-    bl_label = "Marking Menu"
+class RUNEBOX_MT_mm_empty(Menu):
+    """RMB over empty space: Select All (S)"""
+    bl_idname = "RUNEBOX_MT_mm_empty"
+    bl_label = "Rune Menu"
 
     def draw(self, context):
         pie = _UserPie(self.layout.menu_pie(), "EMPTY")
@@ -2549,16 +2602,16 @@ class MAYA_MT_mm_empty(Menu):
         pie.operator(sel, text="Deselect All").action = 'DESELECT'
         pie.separator()
         if context.mode != 'OBJECT':
-            pie.operator("maya.component_mode", text="Object Mode", icon='OBJECT_DATAMODE').mode = 'OBJECT'
+            pie.operator("runebox.component_mode", text="Object Mode", icon='OBJECT_DATAMODE').mode = 'OBJECT'
         else:
             pie.separator()
         pie.separator()
         pie.operator(sel, text="Invert Selection").action = 'INVERT'
 
 
-class MAYA_MT_mm_components(Menu):
+class RUNEBOX_MT_mm_components(Menu):
     """RMB over an object: W Vertex, N Edge, S Face, E UV, NE Object Mode, SW Vertex Face, SE Multi"""
-    bl_idname = "MAYA_MT_mm_components"
+    bl_idname = "RUNEBOX_MT_mm_components"
     bl_label = "Components"
 
     def draw(self, context):
@@ -2566,12 +2619,12 @@ class MAYA_MT_mm_components(Menu):
         t = _MM["target"]
 
         def mode_op(layout, text, mode, icon='NONE'):
-            o = layout.operator("maya.component_mode", text=text, icon=icon)
+            o = layout.operator("runebox.component_mode", text=text, icon=icon)
             o.mode, o.target = mode, t
 
         mode_op(pie, "Vertex", 'VERT', 'VERTEXSEL')
-        pie.operator("maya.workspace", text="UV", icon='UV').name = "UV Editing"
-        col = _south(pie, "maya.component_mode", "Face", 'FACESEL', mode='FACE', target=t)
+        pie.operator("runebox.workspace", text="UV", icon='UV').name = "UV Editing"
+        col = _south(pie, "runebox.component_mode", "Face", 'FACESEL', mode='FACE', target=t)
         mode_op(pie, "Edge", 'EDGE', 'EDGESEL')
         pie.separator()
         mode_op(pie, "Object Mode", 'OBJECT', 'OBJECT_DATAMODE')
@@ -2592,15 +2645,15 @@ class MAYA_MT_mm_components(Menu):
         else:
             col.operator("object.select_grouped", text="Select Similar").type = 'TYPE'
         col.separator()
-        col.operator("maya.channel_box", text="Inputs (Channel Box)")
+        col.operator("runebox.channel_box", text="Inputs (Channels)")
         col.separator()
-        col.operator("maya.assign_material", text="Assign New Material").name = ""
-        col.menu("MAYA_MT_assign_existing", text="Assign Existing Material")
+        col.operator("runebox.assign_material", text="Assign New Material").name = ""
+        col.menu("RUNEBOX_MT_assign_existing", text="Assign Existing Material")
 
 
-class MAYA_MT_mm_tools(Menu):
-    """Shift+RMB: Maya's contextual tools menu (empty space / object / vertex / edge / face)"""
-    bl_idname = "MAYA_MT_mm_tools"
+class RUNEBOX_MT_mm_tools(Menu):
+    """Shift+RMB: contextual tools menu (empty space / object / vertex / edge / face)"""
+    bl_idname = "RUNEBOX_MT_mm_tools"
     bl_label = "Tools"
 
     def draw(self, context):
@@ -2681,7 +2734,7 @@ class MAYA_MT_mm_tools(Menu):
         pie.operator("mesh.primitive_cylinder_add", text="Cylinder", icon='MESH_CYLINDER')
         pie.operator("mesh.primitive_uv_sphere_add", text="Sphere", icon='MESH_UVSPHERE')
         col = _south(pie, "mesh.primitive_cube_add", "Cube", 'MESH_CUBE')
-        pie.operator("maya.create_polygon", text="Create Polygon Tool", icon='MESH_DATA')
+        pie.operator("runebox.create_polygon", text="Create Polygon Tool", icon='MESH_DATA')
         pie.operator("mesh.primitive_plane_add", text="Plane", icon='MESH_PLANE')
         pie.operator("mesh.primitive_circle_add", text="Disc", icon='MESH_CIRCLE').fill_type = 'NGON'
         pie.operator("mesh.primitive_cone_add", text="Cone", icon='MESH_CONE')
@@ -2698,48 +2751,48 @@ class MAYA_MT_mm_tools(Menu):
 
     @staticmethod
     def draw_object(pie):
-        _er(pie, "Multi-Cut", op="mesh.knife_tool", icon='SCULPTMODE_HLT')
+        _er(pie, "Knife", op="mesh.knife_tool", icon='SCULPTMODE_HLT')
         _er(pie, "Append to Polygon Tool", tool="builtin.poly_build")
-        col = _south(pie, "maya.edit_run", "Extrude", 'FACESEL', op="maya.extrude", mode='FACE', select_all=True)
-        _er(pie, "Target Weld Tool", op="maya.target_weld", mode='VERT')
+        col = _south(pie, "runebox.edit_run", "Extrude", 'FACESEL', op="runebox.extrude", mode='FACE', select_all=True)
+        _er(pie, "Weld to Target Tool", op="runebox.target_weld", mode='VERT')
         pie.operator("object.mode_set", text="Sculpt Tool", icon='SCULPTMODE_HLT').mode = 'SCULPT'
         _er(pie, "Fill Holes", op="mesh.fill_holes", mode='EDGE', select_all=True)
         _er(pie, "Insert Edge Loop Tool", op="mesh.loopcut_slide", mode='EDGE')
-        _sub(pie, "MAYA_MT_soften_harden", "Soften/Harden Edges")
+        _sub(pie, "RUNEBOX_MT_soften_harden", "Soften/Harden Edges")
         _er(col, "Offset Edge Loop Tool", op="mesh.offset_edge_loops_slide", mode='EDGE')
-        col.operator("maya.history_op", text="Smooth").kind = 'SMOOTH_FACES'
-        col.operator("maya.history_op", text="Mirror").kind = 'MIRROR'
+        col.operator("runebox.history_op", text="Smooth").kind = 'SMOOTH_FACES'
+        col.operator("runebox.history_op", text="Mirror").kind = 'MIRROR'
         _er(col, "Triangulate", op="mesh.quads_convert_to_tris", mode='FACE', select_all=True)
         _er(col, "Quadrangulate", op="mesh.tris_convert_to_quads", mode='FACE', select_all=True)
         col.separator()
-        col.operator("maya.separate", text="Separate")
+        col.operator("runebox.separate", text="Separate")
         col.operator("object.join", text="Combine")
         col.operator("object.modifier_add", text="Booleans").type = 'BOOLEAN'
         col.separator()
         col.operator("object.modifier_add", text="Reduce").type = 'DECIMATE'
         _er(col, "Cleanup (Merge by Distance)", op="mesh.remove_doubles", mode='VERT', select_all=True)
-        _er(col, "Quad Draw Tool", tool="builtin.poly_build")
+        _er(col, "Poly Build Tool", tool="builtin.poly_build")
         col.separator()
-        col.operator("maya.delete_history", text="Delete History")
+        col.operator("runebox.delete_history", text="Delete History")
         col.operator("object.origin_set", text="Center Pivot").type = 'ORIGIN_GEOMETRY'
         op = col.operator("object.transform_apply", text="Freeze Transformations")
         op.location = op.rotation = op.scale = True
-        col.operator("maya.reset_transform", text="Reset Transformations")
-        col.operator("maya.history_op", text="Thicken").kind = 'SOLIDIFY'
+        col.operator("runebox.reset_transform", text="Reset Transformations")
+        col.operator("runebox.history_op", text="Thicken").kind = 'SOLIDIFY'
         col.operator("object.duplicate_move_linked", text="Duplicate Instance")
-        col.operator("maya.group", text="Group")
+        col.operator("runebox.group", text="Group")
         col.operator("object.parent_clear", text="Unparent").type = 'CLEAR_KEEP_TRANSFORM'
         col.operator("view3d.snap_selected_to_active", text="Match Translation")
         col.operator("object.align", text="Align Objects")
 
     @staticmethod
     def draw_vertex(pie):
-        pie.operator("mesh.knife_tool", text="Multi-Cut", icon='SCULPTMODE_HLT')
-        pie.operator("maya.history_op", text="Chamfer Vertex").kind = 'CHAMFER'
+        pie.operator("mesh.knife_tool", text="Knife", icon='SCULPTMODE_HLT')
+        pie.operator("runebox.history_op", text="Chamfer Vertex").kind = 'CHAMFER'
         col = _south(pie, "mesh.extrude_vertices_move", "Extrude Vertex", 'VERTEXSEL')
-        _sub(pie, "MAYA_MT_merge_verts", "Merge Vertices")
+        _sub(pie, "RUNEBOX_MT_merge_verts", "Merge Vertices")
         _tool(pie, "Paint Select Vertices", "builtin.select_circle")
-        pie.operator("maya.history_op", text="Average Vertices").kind = 'AVERAGE'
+        pie.operator("runebox.history_op", text="Average Vertices").kind = 'AVERAGE'
         pie.operator("mesh.dissolve_verts", text="Delete Vertex")
         pie.menu("VIEW3D_MT_edit_mesh_normals", text="Vertex Normals", icon='RIGHTARROW_THIN')
         col.operator("transform.vert_crease", text="Crease Tool")
@@ -2748,21 +2801,21 @@ class MAYA_MT_mm_tools(Menu):
         col.operator("transform.translate", text="Transform Component")
         col.operator("mesh.knife_tool", text="Connect Tool")
         col.separator()
-        col.operator("maya.target_weld", text="Target Weld Tool")
+        col.operator("runebox.target_weld", text="Weld to Target Tool")
         col.operator("transform.vert_slide", text="Slide Vertex")
         col.operator("mesh.vertices_smooth", text="Smooth Vertices")
-        _tool(col, "Quad Draw Tool", "builtin.poly_build")
+        _tool(col, "Poly Build Tool", "builtin.poly_build")
 
     @staticmethod
     def draw_edge(pie):
-        pie.operator("mesh.knife_tool", text="Multi-Cut", icon='SCULPTMODE_HLT')
-        pie.operator("maya.bevel", text="Bevel Edge", icon='MOD_BEVEL')
-        col = _south(pie, "maya.extrude", "Extrude Edge", 'EDGESEL')
-        _sub(pie, "MAYA_MT_merge_edges", "Merge/Collapse Edges")
+        pie.operator("mesh.knife_tool", text="Knife", icon='SCULPTMODE_HLT')
+        pie.operator("runebox.bevel", text="Bevel Edge", icon='MOD_BEVEL')
+        col = _south(pie, "runebox.extrude", "Extrude Edge", 'EDGESEL')
+        _sub(pie, "RUNEBOX_MT_merge_edges", "Merge/Collapse Edges")
         _tool(pie, "Paint Select Edges", "builtin.select_circle")
-        _sub(pie, "MAYA_MT_spin_edge", "Flip/Spin Edge")
+        _sub(pie, "RUNEBOX_MT_spin_edge", "Flip/Spin Edge")
         pie.operator("mesh.dissolve_edges", text="Delete Edge")
-        _sub(pie, "MAYA_MT_soften_harden", "Soften/Harden Edges")
+        _sub(pie, "RUNEBOX_MT_soften_harden", "Soften/Harden Edges")
         col.operator("transform.edge_crease", text="Crease Tool")
         col.operator("mesh.offset_edge_loops_slide", text="Offset Edge Loop Tool")
         col.operator("mesh.loopcut_slide", text="Insert Edge Loop Tool")
@@ -2776,47 +2829,47 @@ class MAYA_MT_mm_tools(Menu):
         col.operator("transform.translate", text="Transform Component")
         col.operator("mesh.knife_tool", text="Connect Tool")
         col.separator()
-        col.operator("maya.target_weld", text="Target Weld Tool")
+        col.operator("runebox.target_weld", text="Weld to Target Tool")
         col.operator("mesh.mark_seam", text="Cut UV Edges").clear = False
         col.operator("mesh.mark_seam", text="Sew UV Edges").clear = True
-        _tool(col, "Quad Draw Tool", "builtin.poly_build")
+        _tool(col, "Poly Build Tool", "builtin.poly_build")
 
     @staticmethod
     def draw_face(pie):
-        pie.operator("mesh.knife_tool", text="Multi-Cut", icon='SCULPTMODE_HLT')
-        pie.operator("maya.bevel", text="Bevel Face", icon='MOD_BEVEL')
-        col = _south(pie, "maya.extrude", "Extrude Face", 'FACESEL')
+        pie.operator("mesh.knife_tool", text="Knife", icon='SCULPTMODE_HLT')
+        pie.operator("runebox.bevel", text="Bevel Face", icon='MOD_BEVEL')
+        col = _south(pie, "runebox.extrude", "Extrude Face", 'FACESEL')
         pie.operator("mesh.merge", text="Merge Faces To Center").type = 'CENTER'
         _tool(pie, "Paint Select Faces", "builtin.select_circle")
         pie.operator("mesh.poke", text="Poke Face")
         pie.operator("mesh.spin", text="Wedge Face")
         pie.menu("VIEW3D_MT_edit_mesh_normals", text="Face Normals", icon='RIGHTARROW_THIN')
-        col.operator("maya.history_op", text="Smooth Faces").kind = 'SMOOTH_FACES'
-        col.operator("maya.history_op", text="Add Divisions To Faces").kind = 'SUBDIVIDE'
+        col.operator("runebox.history_op", text="Smooth Faces").kind = 'SMOOTH_FACES'
+        col.operator("runebox.history_op", text="Add Divisions To Faces").kind = 'SUBDIVIDE'
         col.operator("mesh.inset", text="Inset Faces")
         col.operator("mesh.split", text="Detach Components")
-        col.operator("maya.history_op", text="Triangulate Faces").kind = 'TRIANGULATE'
+        col.operator("runebox.history_op", text="Triangulate Faces").kind = 'TRIANGULATE'
         col.operator("mesh.tris_convert_to_quads", text="Quadrangulate Faces")
-        col.operator("maya.history_op", text="Reduce Faces").kind = 'REDUCE'
+        col.operator("runebox.history_op", text="Reduce Faces").kind = 'REDUCE'
         col.operator("mesh.bridge_edge_loops", text="Bridge Faces")
         col.separator()
-        col.operator("maya.history_op", text="Mirror").kind = 'MIRROR'
-        col.operator("maya.history_op", text="Extract Faces").kind = 'EXTRACT'
+        col.operator("runebox.history_op", text="Mirror").kind = 'MIRROR'
+        col.operator("runebox.history_op", text="Extract Faces").kind = 'EXTRACT'
         col.operator("mesh.duplicate_move", text="Duplicate Face")
-        col.operator("maya.history_op", text="Delete Faces").kind = 'DELETE_FACE'
+        col.operator("runebox.history_op", text="Delete Faces").kind = 'DELETE_FACE'
         col.operator("transform.translate", text="Transform Component")
         col.operator("mesh.knife_tool", text="Connect Tool")
-        col.operator("maya.target_weld", text="Target Weld Tool")
+        col.operator("runebox.target_weld", text="Weld to Target Tool")
         col.separator()
         col.operator("mesh.faces_shade_smooth", text="Soften")
         col.operator("mesh.faces_shade_flat", text="Harden")
         col.menu("VIEW3D_MT_uv_map", text="Mapping")
-        _tool(col, "Quad Draw Tool", "builtin.poly_build")
+        _tool(col, "Poly Build Tool", "builtin.poly_build")
 
 
-class MAYA_MT_mm_options(Menu):
+class RUNEBOX_MT_mm_options(Menu):
     """Ctrl+Shift+RMB: options of the current tool"""
-    bl_idname = "MAYA_MT_mm_options"
+    bl_idname = "RUNEBOX_MT_mm_options"
     bl_label = "Tool Options"
 
     def draw(self, context):
@@ -2837,9 +2890,9 @@ class MAYA_MT_mm_options(Menu):
             pie.separator()
 
 
-class MAYA_MT_mm_curve_components(Menu):
+class RUNEBOX_MT_mm_curve_components(Menu):
     """RMB over a curve / surface: N Control Vertex, W Hull, E hide handles, NE Object Mode"""
-    bl_idname = "MAYA_MT_mm_curve_components"
+    bl_idname = "RUNEBOX_MT_mm_curve_components"
     bl_label = "Curve Components"
 
     def draw(self, context):
@@ -2849,10 +2902,10 @@ class MAYA_MT_mm_curve_components(Menu):
         _set_enum(pie, h, 'ALL', "Hull (all handles)")
         _set_enum(pie, h, 'NONE', "Edit Point (no handles)")
         col = _south(pie, "curve.select_all", "Select All", action='SELECT')
-        o = pie.operator("maya.component_mode", text="Control Vertex")
+        o = pie.operator("runebox.component_mode", text="Control Vertex")
         o.mode, o.target = 'VERT', t
         pie.operator("curve.select_less", text="Shrink")
-        o = pie.operator("maya.component_mode", text="Object Mode")
+        o = pie.operator("runebox.component_mode", text="Object Mode")
         o.mode, o.target = 'OBJECT', t
         _set_enum(pie, h, 'SELECTED', "Selected Handles")
         pie.operator("curve.select_all", text="Invert").action = 'INVERT'
@@ -2864,9 +2917,9 @@ class MAYA_MT_mm_curve_components(Menu):
         col.operator("curve.de_select_last", text="Select Last")
 
 
-class MAYA_MT_mm_armature_components(Menu):
+class RUNEBOX_MT_mm_armature_components(Menu):
     """RMB over a skeleton: N Joint (edit), E Pose, NE Object Mode"""
-    bl_idname = "MAYA_MT_mm_armature_components"
+    bl_idname = "RUNEBOX_MT_mm_armature_components"
     bl_label = "Joint"
 
     def draw(self, context):
@@ -2876,10 +2929,10 @@ class MAYA_MT_mm_armature_components(Menu):
         pie.operator(p + ".select_hierarchy", text="Select Parent").direction = 'PARENT'
         pie.operator("object.mode_set", text="Pose").mode = 'POSE'
         col = _south(pie, p + ".select_all", "Select All", action='SELECT')
-        o = pie.operator("maya.component_mode", text="Joint (Edit)")
+        o = pie.operator("runebox.component_mode", text="Joint (Edit)")
         o.mode, o.target = 'VERT', t
         pie.operator(p + ".select_hierarchy", text="Select Child").direction = 'CHILD'
-        o = pie.operator("maya.component_mode", text="Object Mode")
+        o = pie.operator("runebox.component_mode", text="Object Mode")
         o.mode, o.target = 'OBJECT', t
         pie.operator(p + ".select_mirror", text="Select Mirror")
         pie.operator(p + ".select_all", text="Invert").action = 'INVERT'
@@ -2887,9 +2940,9 @@ class MAYA_MT_mm_armature_components(Menu):
         col.operator("object.mode_set", text="Paint Weights").mode = 'WEIGHT_PAINT'
 
 
-class MAYA_MT_mm_other_components(Menu):
+class RUNEBOX_MT_mm_other_components(Menu):
     """RMB over a lattice, text, metaball...: N edit points, NE Object Mode"""
-    bl_idname = "MAYA_MT_mm_other_components"
+    bl_idname = "RUNEBOX_MT_mm_other_components"
     bl_label = "Components"
 
     def draw(self, context):
@@ -2898,16 +2951,16 @@ class MAYA_MT_mm_other_components(Menu):
         pie.separator()
         pie.separator()
         pie.separator()
-        o = pie.operator("maya.component_mode", text="Edit Points")
+        o = pie.operator("runebox.component_mode", text="Edit Points")
         o.mode, o.target = 'VERT', t
         pie.separator()
-        o = pie.operator("maya.component_mode", text="Object Mode")
+        o = pie.operator("runebox.component_mode", text="Object Mode")
         o.mode, o.target = 'OBJECT', t
 
 
-class MAYA_MT_mm_graph(Menu):
+class RUNEBOX_MT_mm_graph(Menu):
     """Graph Editor RMB: tangents W Linear, E Spline, N Stepped, S keys"""
-    bl_idname = "MAYA_MT_mm_graph"
+    bl_idname = "RUNEBOX_MT_mm_graph"
     bl_label = "Graph Editor"
 
     def draw(self, context):
@@ -2932,9 +2985,9 @@ class MAYA_MT_mm_graph(Menu):
         col.menu("GRAPH_MT_key_snap", text="Snap")
 
 
-class MAYA_MT_mm_dopesheet(Menu):
-    """Dope Sheet / Time Slider RMB: W Linear, E Spline, N Stepped, S keys"""
-    bl_idname = "MAYA_MT_mm_dopesheet"
+class RUNEBOX_MT_mm_dopesheet(Menu):
+    """Dope Sheet / Timeline RMB: W Linear, E Spline, N Stepped, S keys"""
+    bl_idname = "RUNEBOX_MT_mm_dopesheet"
     bl_label = "Dope Sheet"
 
     def draw(self, context):
@@ -2956,9 +3009,9 @@ class MAYA_MT_mm_dopesheet(Menu):
         col.operator("action.mirror", text="Mirror (current frame)").type = 'CFRA'
 
 
-class MAYA_MT_mm_node(Menu):
-    """Node editor RMB (Hypershade): W Create, E Group, S Delete, N Frame All"""
-    bl_idname = "MAYA_MT_mm_node"
+class RUNEBOX_MT_mm_node(Menu):
+    """Node editor RMB (Shader Editor): W Create, E Group, S Delete, N Frame All"""
+    bl_idname = "RUNEBOX_MT_mm_node"
     bl_label = "Nodes"
 
     def draw(self, context):
@@ -2980,10 +3033,10 @@ class MAYA_MT_mm_node(Menu):
         col.operator("node.link_make", text="Connect Selected").replace = False
 
 
-class MAYA_MT_mm_uv_tools(Menu):
-    """UV editor Shift+RMB: Maya's UV menu for the current UV component (UV / edge / face / shell)"""
-    bl_idname = "MAYA_MT_mm_uv_tools"
-    bl_label = "UV Toolkit"
+class RUNEBOX_MT_mm_uv_tools(Menu):
+    """UV editor Shift+RMB: UV menu for the current UV component (UV / edge / face / shell)"""
+    bl_idname = "RUNEBOX_MT_mm_uv_tools"
+    bl_label = "UV Tools"
 
     def draw(self, context):
         pie = _UserPie(self.layout.menu_pie(), "UV_TOOLS")
@@ -3027,9 +3080,9 @@ class MAYA_MT_mm_uv_tools(Menu):
         col.menu("IMAGE_MT_uvs_unwrap", text="Mapping")
 
 
-class MAYA_MT_mm_uv_components(Menu):
+class RUNEBOX_MT_mm_uv_components(Menu):
     """UV editor RMB: same directions as the 3D menu (W UV, N Edge, S Face, E Shell)"""
-    bl_idname = "MAYA_MT_mm_uv_components"
+    bl_idname = "RUNEBOX_MT_mm_uv_components"
     bl_label = "UV Components"
 
     def draw(self, context):
@@ -3045,18 +3098,18 @@ class MAYA_MT_mm_uv_components(Menu):
         pie.operator("uv.select_all", text="Invert").action = 'INVERT'
 
 
-class MAYA_MT_mm_convert(Menu):
+class RUNEBOX_MT_mm_convert(Menu):
     """Ctrl+RMB: W To Vertices, N To Edges, S To Faces, E To UVs, NW Shrink, NE Grow, SW Ring, SE Loop"""
-    bl_idname = "MAYA_MT_mm_convert"
+    bl_idname = "RUNEBOX_MT_mm_convert"
     bl_label = "Convert Selection"
 
     def draw(self, context):
         pie = _UserPie(self.layout.menu_pie(), "CONVERT")
         if context.mode == 'EDIT_MESH':
-            pie.operator("maya.convert_selection", text="To Vertices").to = 'VERT'
-            pie.operator("maya.workspace", text="To UVs", icon='UV').name = "UV Editing"
-            col = _south(pie, "maya.convert_selection", "To Faces", to='FACE')
-            pie.operator("maya.convert_selection", text="To Edges").to = 'EDGE'
+            pie.operator("runebox.convert_selection", text="To Vertices").to = 'VERT'
+            pie.operator("runebox.workspace", text="To UVs", icon='UV').name = "UV Editing"
+            col = _south(pie, "runebox.convert_selection", "To Faces", to='FACE')
+            pie.operator("runebox.convert_selection", text="To Edges").to = 'EDGE'
             pie.operator("mesh.select_less", text="Shrink Selection")
             pie.operator("mesh.select_more", text="Grow Selection")
             if "select_edge_loop_multi" in dir(bpy.ops.mesh):   # Blender 5.x split loop_multi_select
@@ -3073,8 +3126,8 @@ class MAYA_MT_mm_convert(Menu):
         else:
             # object mode: convert the whole object to its components, as Maya does
             _er(pie, "To Vertices", mode='VERT', select_all=True)
-            pie.operator("maya.workspace", text="To UVs", icon='UV').name = "UV Editing"
-            col = _south(pie, "maya.edit_run", "To Faces", mode='FACE', select_all=True)
+            pie.operator("runebox.workspace", text="To UVs", icon='UV').name = "UV Editing"
+            col = _south(pie, "runebox.edit_run", "To Faces", mode='FACE', select_all=True)
             _er(pie, "To Edges", mode='EDGE', select_all=True)
             pie.operator("object.select_grouped", text="Select Parent").type = 'PARENT'
             pie.operator("object.select_grouped", text="Select Children").type = 'CHILDREN_RECURSIVE'
@@ -3087,7 +3140,7 @@ class MAYA_MT_mm_convert(Menu):
 
 
 # --------------------------------------------------------------------------
-# WarmBox zone marking menus (Maya defaults: N layouts, S panel type,
+# WarmBox zone rune menus (Maya defaults: N layouts, S panel type,
 # E UI toggles, W selection masks, C views)
 # --------------------------------------------------------------------------
 def _toggle(pie, path, text, ctx_obj=None):
@@ -3111,8 +3164,8 @@ def _set_enum(pie, path, value, text, icon='NONE'):
     op.value = value
 
 
-class MAYA_MT_zone_north(Menu):
-    bl_idname = "MAYA_MT_zone_north"
+class RUNEBOX_MT_zone_north(Menu):
+    bl_idname = "RUNEBOX_MT_zone_north"
     bl_label = "Layouts"
 
     def draw(self, context):
@@ -3120,12 +3173,12 @@ class MAYA_MT_zone_north(Menu):
         for name in ("Modeling", "Shading", "UV Editing", "Layout",
                      "Sculpting", "Animation", "Texture Paint", "Rendering"):
             if name in bpy.data.workspaces:
-                pie.operator("maya.workspace", text=name).name = name
+                pie.operator("runebox.workspace", text=name).name = name
             else:
                 pie.separator()
         col = pie.column(align=True).box().column(align=True)
-        col.operator("maya.maya_workspace", text="Maya-style Modeling", icon='WORKSPACE')
-        col.operator("maya.setup_layout", text="Maya Layout (Outliner + Channel Box)")
+        col.operator("runebox.maya_workspace", text="RuneBox Modeling Layout", icon='WORKSPACE')
+        col.operator("runebox.setup_layout", text="RuneBox Layout (Outliner + Channels)")
         col.operator("screen.region_quadview", text="Four View")
         col.operator("screen.screen_full_area", text="Single View (maximize)")
         col.operator("screen.area_split", text="Split Vertical").direction = 'VERTICAL'
@@ -3133,28 +3186,28 @@ class MAYA_MT_zone_north(Menu):
 
 
 MAYA_EDITORS = [   # Maya name, Blender area ui_type, icon
-    ("Hypershade (Shader Editor)", 'ShaderNodeTree', 'NODE_MATERIAL'),
+    ("Shader Editor", 'ShaderNodeTree', 'NODE_MATERIAL'),
     ("Graph Editor", 'FCURVES', 'GRAPH'),
     ("Dope Sheet", 'DOPESHEET', 'ACTION'),
-    ("Time Editor / Trax (NLA)", 'NLA_EDITOR', 'NLA'),
+    ("Nonlinear Animation", 'NLA_EDITOR', 'NLA'),
     ("Outliner", 'OUTLINER', 'OUTLINER'),
-    ("Attribute Editor (Properties)", 'PROPERTIES', 'PROPERTIES'),
+    ("Properties", 'PROPERTIES', 'PROPERTIES'),
     ("UV Editor", 'UV', 'UV'),
-    ("Node Editor / Bifrost (Geometry Nodes)", 'GeometryNodeTree', 'NODETREE'),
-    ("Render View (Image Editor)", 'IMAGE_EDITOR', 'IMAGE'),
-    ("Script Editor (Text Editor)", 'TEXT_EDITOR', 'TEXT'),
-    ("Script Editor Output (Console)", 'CONSOLE', 'CONSOLE'),
-    ("Content Browser (Asset Browser)", 'ASSETS', 'ASSET_MANAGER'),
-    ("Component Editor (Spreadsheet)", 'SPREADSHEET', 'SPREADSHEET'),
-    ("Compositing (Compositor)", 'CompositorNodeTree', 'NODE_COMPOSITING'),
-    ("Driver / Expression Editor (Drivers)", 'DRIVERS', 'DRIVER'),
-    ("Command History (Info)", 'INFO', 'INFO'),
+    ("Geometry Nodes", 'GeometryNodeTree', 'NODETREE'),
+    ("Image Editor", 'IMAGE_EDITOR', 'IMAGE'),
+    ("Text Editor", 'TEXT_EDITOR', 'TEXT'),
+    ("Python Console", 'CONSOLE', 'CONSOLE'),
+    ("Asset Browser", 'ASSETS', 'ASSET_MANAGER'),
+    ("Spreadsheet", 'SPREADSHEET', 'SPREADSHEET'),
+    ("Compositor", 'CompositorNodeTree', 'NODE_COMPOSITING'),
+    ("Drivers", 'DRIVERS', 'DRIVER'),
+    ("Info", 'INFO', 'INFO'),
 ]
 
 
-class MAYA_OT_open_editor(Operator):
-    """Maya editor by its Maya name: in this panel, or in its own window like Maya"""
-    bl_idname = "maya.open_editor"
+class RUNEBOX_OT_open_editor(Operator):
+    """Open an editor: in this panel, or in its own window"""
+    bl_idname = "runebox.open_editor"
     bl_label = "Open Editor"
 
     ui_type: StringProperty()
@@ -3175,49 +3228,49 @@ class MAYA_OT_open_editor(Operator):
         return {'FINISHED'}
 
 
-class MAYA_MT_editors(Menu):
-    """Maya Windows > editors, with their Blender names: click = this panel, window icon = own window"""
-    bl_idname = "MAYA_MT_editors"
+class RUNEBOX_MT_editors(Menu):
+    """Editors: click = this panel, window icon = own window"""
+    bl_idname = "RUNEBOX_MT_editors"
     bl_label = "Editors"
 
     def draw(self, context):
         for label, ui, icon in MAYA_EDITORS:
             row = self.layout.row(align=True)
-            op = row.operator("maya.open_editor", text=label, icon=icon)
+            op = row.operator("runebox.open_editor", text=label, icon=icon)
             op.ui_type, op.new_window = ui, False
-            op = row.operator("maya.open_editor", text="", icon='WINDOW')
+            op = row.operator("runebox.open_editor", text="", icon='WINDOW')
             op.ui_type, op.new_window = ui, True
         self.layout.separator()
         self.layout.menu("TOPBAR_MT_window", text="Blender Window")
 
 
-class MAYA_MT_zone_south(Menu):
-    bl_idname = "MAYA_MT_zone_south"
+class RUNEBOX_MT_zone_south(Menu):
+    bl_idname = "RUNEBOX_MT_zone_south"
     bl_label = "Panel Type"
 
     def draw(self, context):
         pie = self.layout.menu_pie()
         p = "area.ui_type"
         _set_enum(pie, p, 'OUTLINER', "Outliner", 'OUTLINER')
-        _set_enum(pie, p, 'PROPERTIES', "Attribute Editor", 'PROPERTIES')
+        _set_enum(pie, p, 'PROPERTIES', "Properties", 'PROPERTIES')
         _set_enum(pie, p, 'FCURVES', "Graph Editor", 'GRAPH')
         _set_enum(pie, p, 'VIEW_3D', "3D View", 'VIEW3D')
         _set_enum(pie, p, 'UV', "UV Editor", 'UV')
-        _set_enum(pie, p, 'ShaderNodeTree', "Hypershade", 'NODE_MATERIAL')
+        _set_enum(pie, p, 'ShaderNodeTree', "Shader Editor", 'NODE_MATERIAL')
         col = pie.column()
         _set_enum(col, p, 'DOPESHEET', "Dope Sheet", 'ACTION')
-        col.box().menu_contents("MAYA_MT_editors")
+        col.box().menu_contents("RUNEBOX_MT_editors")
         _set_enum(pie, p, 'GeometryNodeTree', "Node Editor", 'NODETREE')
 
 
-class MAYA_MT_zone_east(Menu):
-    bl_idname = "MAYA_MT_zone_east"
+class RUNEBOX_MT_zone_east(Menu):
+    bl_idname = "RUNEBOX_MT_zone_east"
     bl_label = "UI Toggles"
 
     def draw(self, context):
         pie = self.layout.menu_pie()
         _toggle(pie, "space_data.show_region_toolbar", "Tool Box")
-        _toggle(pie, "space_data.show_region_ui", "Channel Box / Attributes")
+        _toggle(pie, "space_data.show_region_ui", "Channels / Attributes")
         _toggle(pie, "space_data.overlay.show_stats", "Heads Up Display")
         _toggle(pie, "space_data.show_region_header", "Panel Menu Bar")
         _toggle(pie, "space_data.overlay.show_wireframes", "Wireframe on Shaded")
@@ -3231,18 +3284,18 @@ class MAYA_MT_zone_east(Menu):
         col.operator("screen.screen_full_area", text="Hide All UI").use_hide_panels = True
 
 
-class MAYA_MT_zone_west(Menu):
-    bl_idname = "MAYA_MT_zone_west"
+class RUNEBOX_MT_zone_west(Menu):
+    bl_idname = "RUNEBOX_MT_zone_west"
     bl_label = "Selection Masks"
 
     def draw(self, context):
         pie = self.layout.menu_pie()
         if context.mode == 'EDIT_MESH':
-            pie.operator("maya.component_mode", text="Vertex", icon='VERTEXSEL').mode = 'VERT'
-            pie.operator("maya.component_mode", text="Face", icon='FACESEL').mode = 'FACE'
-            pie.operator("maya.component_mode", text="Object", icon='OBJECT_DATAMODE').mode = 'OBJECT'
-            pie.operator("maya.component_mode", text="Edge", icon='EDGESEL').mode = 'EDGE'
-            pie.operator("maya.component_mode", text="Multi").mode = 'MULTI'
+            pie.operator("runebox.component_mode", text="Vertex", icon='VERTEXSEL').mode = 'VERT'
+            pie.operator("runebox.component_mode", text="Face", icon='FACESEL').mode = 'FACE'
+            pie.operator("runebox.component_mode", text="Object", icon='OBJECT_DATAMODE').mode = 'OBJECT'
+            pie.operator("runebox.component_mode", text="Edge", icon='EDGESEL').mode = 'EDGE'
+            pie.operator("runebox.component_mode", text="Multi").mode = 'MULTI'
             _toggle(pie, "space_data.shading.show_xray", "Select Through (X-Ray)")
             _toggle(pie, "tool_settings.use_mesh_automerge", "Auto Merge")
             _toggle(pie, "space_data.overlay.show_occlude_wire", "Hidden Wire")
@@ -3258,9 +3311,9 @@ class MAYA_MT_zone_west(Menu):
         _toggle(pie, sd + "lattice", "Deformers (Lattice)")
 
 
-class MAYA_MT_zone_center(Menu):
+class RUNEBOX_MT_zone_center(Menu):
     """WarmBox centre: quick camera switch (Top / Bottom / Left / Right / Front / Back / Perspective / Camera)"""
-    bl_idname = "MAYA_MT_zone_center"
+    bl_idname = "RUNEBOX_MT_zone_center"
     bl_label = "Views"
 
     def draw(self, context):
@@ -3282,21 +3335,21 @@ class MAYA_MT_zone_center(Menu):
 
 
 # --------------------------------------------------------------------------
-# Q / W / E / R + LMB tool marking menus
+# Q / W / E / R + LMB tool rune menus
 # --------------------------------------------------------------------------
 ORIENT = "scene.transform_orientation_slots[0].type"
 PIVOT = "tool_settings.transform_pivot_point"
 
 
-class MAYA_MT_tool_q(Menu):
-    bl_idname = "MAYA_MT_tool_q"
+class RUNEBOX_MT_tool_q(Menu):
+    bl_idname = "RUNEBOX_MT_tool_q"
     bl_label = "Select Tool"
 
     def draw(self, context):
         pie = self.layout.menu_pie()
         pie.operator("wm.tool_set_by_id", text="Lasso", icon='SELECT_SET').name = "builtin.select_lasso"
         pie.operator("wm.tool_set_by_id", text="Paint Select", icon='BRUSH_DATA').name = "builtin.select_circle"
-        pie.operator("maya.soft_select", text="Soft Select")
+        pie.operator("runebox.soft_select", text="Soft Select")
         pie.operator("wm.tool_set_by_id", text="Marquee", icon='SELECT_SUBTRACT').name = "builtin.select_box"
         pie.operator("wm.tool_set_by_id", text="Tweak / Click", icon='RESTRICT_SELECT_OFF').name = "builtin.select"
         _toggle(pie, "space_data.shading.show_xray", "Camera-based OFF (X-Ray)")
@@ -3325,17 +3378,17 @@ def _orient_pie(layout, extra):
             pie.operator(value, text=text)
 
 
-class MAYA_MT_tool_w(Menu):
-    bl_idname = "MAYA_MT_tool_w"
+class RUNEBOX_MT_tool_w(Menu):
+    bl_idname = "RUNEBOX_MT_tool_w"
     bl_label = "Move Tool"
 
     def draw(self, context):
-        _orient_pie(self.layout, [("Edit Pivot (Insert)", 'OP', "maya.insert_pivot"),
+        _orient_pie(self.layout, [("Edit Pivot (Insert)", 'OP', "runebox.insert_pivot"),
                                   ("Snap ON/OFF", 'TOGGLE', "tool_settings.use_snap")])
 
 
-class MAYA_MT_tool_e(Menu):
-    bl_idname = "MAYA_MT_tool_e"
+class RUNEBOX_MT_tool_e(Menu):
+    bl_idname = "RUNEBOX_MT_tool_e"
     bl_label = "Rotate Tool"
 
     def draw(self, context):
@@ -3343,8 +3396,8 @@ class MAYA_MT_tool_e(Menu):
                                   ("Individual Pivots", 'PIVOT', 'INDIVIDUAL_ORIGINS')])
 
 
-class MAYA_MT_tool_r(Menu):
-    bl_idname = "MAYA_MT_tool_r"
+class RUNEBOX_MT_tool_r(Menu):
+    bl_idname = "RUNEBOX_MT_tool_r"
     bl_label = "Scale Tool"
 
     def draw(self, context):
@@ -3353,7 +3406,7 @@ class MAYA_MT_tool_r(Menu):
 
 
 # --------------------------------------------------------------------------
-# Channel Box (right) + Outliner (left) layout
+# Channels (right) + Outliner (left) layout
 # --------------------------------------------------------------------------
 MOD_SKIP = {
     "rna_type", "name", "type", "show_expanded", "show_viewport", "show_render",
@@ -3364,7 +3417,7 @@ MOD_SKIP = {
 
 
 # --------------------------------------------------------------------------
-# Virtual slider: select channels in the Channel Box, MMB-drag in the viewport
+# Virtual slider: select channels in the Channels, MMB-drag in the viewport
 # channel key: "OBJ|attr|index"  or  "MOD|modifier name|prop"
 # --------------------------------------------------------------------------
 SELECTED_CHANNELS = []
@@ -3377,9 +3430,9 @@ def _tag_channel_box():
                 area.tag_redraw()
 
 
-class MAYA_OT_channel_select(Operator):
+class RUNEBOX_OT_channel_select(Operator):
     """Select channel (Shift/Ctrl: add/toggle). Then MMB-drag in the viewport = virtual slider"""
-    bl_idname = "maya.channel_select"
+    bl_idname = "runebox.channel_select"
     bl_label = "Select Channel"
 
     key: bpy.props.StringProperty()
@@ -3399,9 +3452,9 @@ class MAYA_OT_channel_select(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_channel_clear(Operator):
+class RUNEBOX_OT_channel_clear(Operator):
     """Deselect all channels"""
-    bl_idname = "maya.channel_clear"
+    bl_idname = "runebox.channel_clear"
     bl_label = "Clear Channel Selection"
 
     def execute(self, context):
@@ -3469,16 +3522,16 @@ def _step(owner, prop):
 
 
 def _hang():
-    """Right after a history op: its first input follows the mouse until a click (Maya's in-view drag)."""
+    """Right after a history op: its first input follows the mouse until a click (in-view drag)."""
     try:
-        bpy.ops.maya.virtual_slider('INVOKE_DEFAULT', hang=True)
+        bpy.ops.runebox.virtual_slider('INVOKE_DEFAULT', hang=True)
     except RuntimeError as ex:
         print("RuneBox: drag after op:", ex)
 
 
-class MAYA_OT_virtual_slider(Operator):
-    """MMB-drag in the viewport changes the selected Channel Box channels (Ctrl slow, Shift fast, Ctrl+Shift snap)"""
-    bl_idname = "maya.virtual_slider"
+class RUNEBOX_OT_virtual_slider(Operator):
+    """MMB-drag in the viewport changes the selected Channels channels (Ctrl slow, Shift fast, Ctrl+Shift snap)"""
+    bl_idname = "runebox.virtual_slider"
     bl_label = "Virtual Slider"
     bl_options = {'REGISTER', 'UNDO', 'BLOCKING', 'GRAB_CURSOR'}
 
@@ -3487,7 +3540,7 @@ class MAYA_OT_virtual_slider(Operator):
     hang: BoolProperty(options={'SKIP_SAVE', 'HIDDEN'})   # no button held: LMB confirms, RMB / Esc resets
 
     def _mmb_transform(self, context):
-        """Maya: with Move/Rotate/Scale active, MMB-drag anywhere drives the tool."""
+        """with Move/Rotate/Scale active, MMB-drag anywhere drives the tool."""
         try:
             tool = context.workspace.tools.from_space_view3d_mode(context.mode).idname
         except (AttributeError, RuntimeError, TypeError):
@@ -3664,9 +3717,9 @@ def _extrude_group(attr_name):
     return ng
 
 
-class MAYA_OT_extrude(Operator):
-    """Extrude. With Construction History ON: procedural polyExtrudeFace in INPUTS"""
-    bl_idname = "maya.extrude"
+class RUNEBOX_OT_extrude(Operator):
+    """Extrude. With Construction History ON: procedural ExtrudeFace in INPUTS"""
+    bl_idname = "runebox.extrude"
     bl_label = "Extrude"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -3687,7 +3740,7 @@ class MAYA_OT_extrude(Operator):
         obj = context.active_object
         if not self._procedural(context):
             return bpy.ops.mesh.extrude_region_shrink_fatten()
-        name = _next_name(obj, "polyExtrudeFace")
+        name = _next_name(obj, "ExtrudeFace")
         if not _store_selection(obj, name, 'FACE'):
             obj.data.attributes.remove(obj.data.attributes[name])
             self.report({'WARNING'}, "Select faces")
@@ -3708,7 +3761,16 @@ class MAYA_OT_extrude(Operator):
 # --------------------------------------------------------------------------
 # More construction history: every op below becomes an editable INPUT
 # --------------------------------------------------------------------------
-HIST_PREFIXES = ("poly", "deleteComponent")
+HIST_BASES = {"ExtrudeFace", "Bevel", "MergeVertices", "Triangulate", "ReverseNormals", "AverageVertices", "AddDivisions", "Extract", "ChamferVertex", "Reduce", "Smooth", "Mirror", "Thicken", "DeleteFaces"}
+OLD_HIST_PREFIXES = ("poly", "deleteComponent")      # names used by 1.0.x
+
+
+def _is_hist(name):
+    """History inputs are named <base><number> (a vertex group may add '_')."""
+    core = name.rstrip("_")
+    base = core.rstrip("0123456789")
+    # a number is required: a user's own "Bevel" or "Mirror" modifier is not history
+    return name.startswith(OLD_HIST_PREFIXES) or (base != core and base in HIST_BASES)
 
 
 def _store_sel(obj, name, domain):
@@ -3837,28 +3899,28 @@ def _b_extract(ng, geo, sel, p):
 
 # kind: (base name, label, selection domain, inputs, builder, fallback op, fallback kwargs)
 GN_OPS = {
-    'MERGE': ("polyMergeVert", "Merge", 'POINT', [("Distance", 'FLOAT', 0.001, 0.0, 100.0)],
+    'MERGE': ("MergeVertices", "Merge", 'POINT', [("Distance", 'FLOAT', 0.001, 0.0, 100.0)],
               _b_merge, "mesh.remove_doubles", {}),
-    'TRIANGULATE': ("polyTriangulate", "Triangulate", 'FACE', [], _b_tri,
+    'TRIANGULATE': ("Triangulate", "Triangulate", 'FACE', [], _b_tri,
                     "mesh.quads_convert_to_tris", {}),
-    'REVERSE': ("polyNormal", "Reverse Normals", 'FACE', [], _b_flip, "mesh.flip_normals", {}),
-    'DELETE_FACE': ("deleteComponent", "Delete Faces", 'FACE', [], _b_delete,
+    'REVERSE': ("ReverseNormals", "Reverse Normals", 'FACE', [], _b_flip, "mesh.flip_normals", {}),
+    'DELETE_FACE': ("DeleteFaces", "Delete Faces", 'FACE', [], _b_delete,
                     "mesh.delete", {"type": 'FACE'}),
-    'AVERAGE': ("polyAverageVertex", "Average Vertices", 'POINT',
+    'AVERAGE': ("AverageVertices", "Average Vertices", 'POINT',
                 [("Iterations", 'INT', 1, 0, 100)], _b_average, "mesh.vertices_smooth", {}),
-    'SUBDIVIDE': ("polySubdFace", "Add Divisions", 'FACE', [("Divisions", 'INT', 1, 0, 6)],
+    'SUBDIVIDE': ("AddDivisions", "Add Divisions", 'FACE', [("Divisions", 'INT', 1, 0, 6)],
                   _b_subdivide, "mesh.subdivide", {}),
-    'EXTRACT': ("polyChipOff", "Extract", 'FACE', [("Offset", 'FLOAT', 0.0, -100.0, 100.0)],
+    'EXTRACT': ("Extract", "Extract", 'FACE', [("Offset", 'FLOAT', 0.0, -100.0, 100.0)],
                 _b_extract, "mesh.split", {}),
 }
 
 # modifier-based history (vertex group or whole object)
 MOD_OPS = {
-    'CHAMFER': ("polyChamferVtx", "Chamfer Vertex", "mesh.bevel", {"affect": 'VERTICES'}),
-    'REDUCE': ("polyReduce", "Reduce", "mesh.decimate", {}),
-    'SMOOTH_FACES': ("polySmoothFace", "Smooth", "object.subdivision_set", {"level": 1}),
-    'MIRROR': ("polyMirror", "Mirror", "object.modifier_add", {"type": 'MIRROR'}),
-    'SOLIDIFY': ("polyThicken", "Thicken", "object.modifier_add", {"type": 'SOLIDIFY'}),
+    'CHAMFER': ("ChamferVertex", "Chamfer Vertex", "mesh.bevel", {"affect": 'VERTICES'}),
+    'REDUCE': ("Reduce", "Reduce", "mesh.decimate", {}),
+    'SMOOTH_FACES': ("Smooth", "Smooth", "object.subdivision_set", {"level": 1}),
+    'MIRROR': ("Mirror", "Mirror", "object.modifier_add", {"type": 'MIRROR'}),
+    'SOLIDIFY': ("Thicken", "Thicken", "object.modifier_add", {"type": 'SOLIDIFY'}),
 }
 
 
@@ -3868,9 +3930,9 @@ def _fallback(opid, kw, invoke):
     return f('INVOKE_DEFAULT', **kw) if invoke else f(**kw)
 
 
-class MAYA_OT_history_op(Operator):
-    """Modeling op with Construction History: becomes an editable INPUT in the Channel Box"""
-    bl_idname = "maya.history_op"
+class RUNEBOX_OT_history_op(Operator):
+    """Modeling op with Construction History: becomes an editable INPUT in the Channels"""
+    bl_idname = "runebox.history_op"
     bl_label = "History Op"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -3957,9 +4019,9 @@ class MAYA_OT_history_op(Operator):
         return {'FINISHED'}
 
 
-class MAYA_OT_delete_history(Operator):
+class RUNEBOX_OT_delete_history(Operator):
     """Delete History: bake all inputs (modifiers) into the mesh, clean history attributes"""
-    bl_idname = "maya.delete_history"
+    bl_idname = "runebox.delete_history"
     bl_label = "Delete History"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -3969,7 +4031,7 @@ class MAYA_OT_delete_history(Operator):
 
 
 def _live_history(obj):
-    return obj is not None and obj.type == 'MESH' and any(m.name.startswith(HIST_PREFIXES) for m in obj.modifiers)
+    return obj is not None and obj.type == 'MESH' and any(_is_hist(m.name) for m in obj.modifiers)
 
 
 def _bake(context, history_only, report=None):
@@ -3986,11 +4048,11 @@ def _bake(context, history_only, report=None):
             if not history_only:
                 _drop_chain(obj)
             groups = [m.node_group for m in obj.modifiers
-                      if m.type == 'NODES' and m.node_group and m.name.startswith(HIST_PREFIXES)]
+                      if m.type == 'NODES' and m.node_group and _is_hist(m.name)]
             with context.temp_override(active_object=obj, object=obj, selected_objects=[obj],
                                        selected_editable_objects=[obj]):
                 for mod in list(obj.modifiers):
-                    if history_only and not mod.name.startswith(HIST_PREFIXES):
+                    if history_only and not _is_hist(mod.name):
                         continue
                     try:
                         bpy.ops.object.modifier_apply(modifier=mod.name)
@@ -3998,9 +4060,9 @@ def _bake(context, history_only, report=None):
                         if report:
                             report({'WARNING'}, f"{obj.name}/{mod.name}: {ex}")
             for a in [a.name for a in obj.data.attributes
-                      if a.name.startswith(HIST_PREFIXES)]:
+                      if _is_hist(a.name)]:
                 obj.data.attributes.remove(obj.data.attributes[a])
-            for vg in [g for g in obj.vertex_groups if g.name.startswith(HIST_PREFIXES)]:
+            for vg in [g for g in obj.vertex_groups if _is_hist(g.name)]:
                 obj.vertex_groups.remove(vg)
             for ng in groups:
                 if ng.users == 0:
@@ -4012,7 +4074,7 @@ def _bake(context, history_only, report=None):
 
 # A node baked into the mesh (so its new edges / faces can be picked) is kept as a "holder":
 # an unlinked object with the mesh as it was before the node and a copy of its modifiers.
-# Editing a holder's input in the Channel Box replays it and every node after it, by component
+# Editing a holder's input in the Channels replays it and every node after it, by component
 # index like Maya's history; moves made between nodes are carried over as deltas.
 HOLDER_PREFIX = "MFH|"
 
@@ -4105,7 +4167,7 @@ def _same_topology(a, b):
 def _hist_vgroups(obj):
     out = {}
     for vg in obj.vertex_groups:
-        if vg.name.startswith(HIST_PREFIXES):
+        if _is_hist(vg.name):
             w = {}
             for v in obj.data.vertices:
                 for g in v.groups:
@@ -4128,9 +4190,9 @@ def _put_vgroups(obj, groups):
 
 
 def _transfer_attrs(old, new, names=None):
-    """Copy history attributes old -> new by element index (Maya keeps component indices too)."""
+    """Copy history attributes old -> new by element index."""
     for a in old.attributes:
-        if not (a.name.startswith(HIST_PREFIXES) or a.name == "maya_tweak") or (names and a.name not in names):
+        if not (_is_hist(a.name) or a.name == "maya_tweak") or (names and a.name not in names):
             continue
         if a.domain not in {'POINT', 'EDGE', 'FACE'}:
             continue
@@ -4180,9 +4242,9 @@ def _write_mesh(obj, src):
 
 
 def _strip_hist(obj):
-    for a in [a.name for a in obj.data.attributes if a.name.startswith(HIST_PREFIXES)]:
+    for a in [a.name for a in obj.data.attributes if _is_hist(a.name)]:
         obj.data.attributes.remove(obj.data.attributes[a])
-    for vg in [g for g in obj.vertex_groups if g.name.startswith(HIST_PREFIXES)]:
+    for vg in [g for g in obj.vertex_groups if _is_hist(g.name)]:
         obj.vertex_groups.remove(vg)
 
 
@@ -4202,7 +4264,7 @@ def _drop_chain(obj):
 
 def _commit(obj):
     """Object mode: bake the live history modifiers, keep them as an editable holder."""
-    live = [m for m in obj.modifiers if m.name.startswith(HIST_PREFIXES)]
+    live = [m for m in obj.modifiers if _is_hist(m.name)]
     if not live:
         return
     chain = _chain(obj)
@@ -4281,7 +4343,7 @@ _HIST_SIG = {}
 
 
 def _hist_watch():
-    """Replay the chain when an input of a baked node changes in the Channel Box."""
+    """Replay the chain when an input of a baked node changes in the Channels."""
     try:
         obj = bpy.context.view_layer.objects.active
     except (AttributeError, ReferenceError):
@@ -4312,9 +4374,9 @@ def _hist_watch():
     return 0.25
 
 
-class MAYA_OT_bake_on_select(Operator):
+class RUNEBOX_OT_bake_on_select(Operator):
     """Picking components after a history op: bake its inputs first, so the new edges / faces can be selected"""
-    bl_idname = "maya.bake_on_select"
+    bl_idname = "runebox.bake_on_select"
     bl_label = "Bake History Before Selecting"
     bl_options = {'INTERNAL'}
 
@@ -4328,9 +4390,9 @@ class MAYA_OT_bake_on_select(Operator):
         return {'PASS_THROUGH'}      # the click goes on to select on the baked mesh
 
 
-class MAYA_OT_bevel(Operator):
-    """Bevel. With Construction History ON: procedural polyBevel in INPUTS"""
-    bl_idname = "maya.bevel"
+class RUNEBOX_OT_bevel(Operator):
+    """Bevel. With Construction History ON: procedural Bevel in INPUTS"""
+    bl_idname = "runebox.bevel"
     bl_label = "Bevel"
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -4352,7 +4414,7 @@ class MAYA_OT_bevel(Operator):
         obj = context.active_object
         if not self._procedural(context):
             return bpy.ops.mesh.bevel(offset=0.05, segments=2)
-        name = _next_name(obj, "polyBevel")
+        name = _next_name(obj, "Bevel")
         if not _store_selection(obj, name, 'EDGE'):
             obj.data.attributes.remove(obj.data.attributes[name])
             self.report({'WARNING'}, "Select edges")
@@ -4397,7 +4459,7 @@ def _draw_modifier_inputs(col, mod):
 
 
 def _mod_slide_keys(mod):
-    """Channel keys of every draggable number of a modifier, in Channel Box order (In-View Editor Tab)."""
+    """Channel keys of every draggable number of a modifier, in Channels order (In-View Editor Tab)."""
     out = []
     if mod.type == 'NODES':
         ng, ins = mod.node_group, getattr(getattr(mod, "properties", None), "inputs", None)
@@ -4424,16 +4486,16 @@ def _mod_channel(col, mod, prop, label, slidable, owner=None):
         return
     key = f"MOD|{mod.name}|{prop}"
     split = col.row(align=True).split(factor=0.45, align=True)
-    split.operator("maya.channel_select", text=label, depress=key in SELECTED_CHANNELS).key = key
+    split.operator("runebox.channel_select", text=label, depress=key in SELECTED_CHANNELS).key = key
     split.prop(owner, rna_prop, text="")
 
 
-class MAYA_PT_channel_box(bpy.types.Panel):
-    """Maya-style Channel Box: transforms, extra attributes, modifiers as INPUTS"""
+class RUNEBOX_PT_channel_box(bpy.types.Panel):
+    """Channels: transforms, extra attributes, modifiers as INPUTS"""
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "Channel Box"
-    bl_label = "Channel Box"
+    bl_category = "Channels"
+    bl_label = "Channels"
     bl_order = 0
 
     def draw(self, context):
@@ -4446,7 +4508,7 @@ class MAYA_PT_channel_box(bpy.types.Panel):
         row.prop(obj, "name", text="")
         row.prop(context.scene, "maya_construction_history", text="", icon='MODIFIER_ON')
         if SELECTED_CHANNELS:
-            row.operator("maya.channel_clear", text="", icon='X')
+            row.operator("runebox.channel_clear", text="", icon='X')
 
         col = layout.column(align=True)
 
@@ -4454,7 +4516,7 @@ class MAYA_PT_channel_box(bpy.types.Panel):
             row = col.row(align=True)
             split = row.split(factor=0.45, align=True)
             key = f"OBJ|{attr}|{index}"
-            split.operator("maya.channel_select", text=label,
+            split.operator("runebox.channel_select", text=label,
                            depress=key in SELECTED_CHANNELS).key = key
             if index >= 0:
                 split.prop(obj, attr, index=index, text="")
@@ -4526,12 +4588,13 @@ class MAYA_PT_channel_box(bpy.types.Panel):
         layout.operator_menu_enum("object.modifier_add", "type", text="Add Input", icon='ADD')
 
 
-MAYA_WS = "Modeling"      # Blender's Modeling workspace gets the Maya layout (no separate workspace)
+MAYA_WS = "Modeling"      # Blender's Modeling workspace gets the RuneBox layout (no separate workspace)
 
 
 def _style_modeling(window, force=False):
-    """Give Modeling the Maya layout once per file. Returns True if it switched the window there."""
-    ws = bpy.data.workspaces.get(MAYA_WS)
+    """Give Modeling the RuneBox layout once per file (new files, F2, or the first visit of the tab).
+    Returns True if it switched the window there."""
+    ws = _ws_get(MAYA_WS)
     if ws is None or window is None:
         return False
     if ws.get("maya_flow") and not force:
@@ -4561,7 +4624,7 @@ def _on_load(_dummy):
 
 
 def _build_maya_screen(window):
-    """Outliner left, viewport + Channel Box, Attribute Editor right, Time Slider bottom."""
+    """Outliner left, viewport + Channels, Properties right, Timeline bottom."""
     try:
         screen = window.screen
         for a in [a for a in screen.areas if a.type == 'OUTLINER']:
@@ -4594,26 +4657,26 @@ def _add_time_slider(window, screen):
         low.ui_type = 'TIMELINE'
 
 
-class MAYA_OT_maya_workspace(Operator):
-    """Modeling with the Maya layout: Outliner, Channel Box, Attribute Editor, Time Slider"""
-    bl_idname = "maya.maya_workspace"
-    bl_label = "Maya-style Modeling"
+class RUNEBOX_OT_maya_workspace(Operator):
+    """Modeling with the RuneBox layout: Outliner, Channels, Properties, Timeline"""
+    bl_idname = "runebox.maya_workspace"
+    bl_label = "RuneBox Modeling Layout"
 
     def execute(self, context):
         if not _style_modeling(context.window):
-            context.window.workspace = bpy.data.workspaces.get(MAYA_WS) or context.window.workspace
+            context.window.workspace = _ws_get(MAYA_WS) or context.window.workspace
         return {'FINISHED'}
 
 
 def _draw_header(self, context):
-    """Maya status line: history toggle, Channel Box, Outliner layout always in sight"""
+    """Status line: history toggle, Channels, Outliner layout always in sight"""
     row = self.layout.row(align=True)
     cur = _menu_set(context)
-    row.menu("MAYA_MT_menu_sets", text=next(n for k, n, _f in MENU_SETS if k == cur))
+    row.menu("RUNEBOX_MT_menu_sets", text=next(n for k, n, _f in MENU_SETS if k == cur))
     row.prop(context.scene, "maya_construction_history", text="History",
              icon='MODIFIER_ON' if context.scene.maya_construction_history else 'MODIFIER_OFF')
-    row.operator("maya.channel_box", text="", icon='PROPERTIES')
-    row.operator("maya.setup_layout", text="", icon='OUTLINER')
+    row.operator("runebox.channel_box", text="", icon='PROPERTIES')
+    row.operator("runebox.setup_layout", text="", icon='OUTLINER')
 
 
 def _apply_maya_layout(window):
@@ -4639,10 +4702,10 @@ def _apply_maya_layout(window):
     _focus_channel_box(window, right)
 
 
-class MAYA_OT_setup_layout(Operator):
-    """Maya layout: Outliner on the left, Channel Box (sidebar tab) on the right"""
-    bl_idname = "maya.setup_layout"
-    bl_label = "Maya Layout (Outliner + Channel Box)"
+class RUNEBOX_OT_setup_layout(Operator):
+    """RuneBox layout: Outliner on the left, Channels (sidebar tab) on the right"""
+    bl_idname = "runebox.setup_layout"
+    bl_label = "RuneBox Layout (Outliner + Channels)"
 
     def execute(self, context):
         try:
@@ -4650,7 +4713,7 @@ class MAYA_OT_setup_layout(Operator):
         except Exception as ex:
             self.report({'ERROR'}, f"Layout failed: {ex}")
             return {'CANCELLED'}
-        self.report({'INFO'}, "Open the 'Channel Box' tab in the right sidebar (N)")
+        self.report({'INFO'}, "Open the 'Channels' tab in the right sidebar (N)")
         return {'FINISHED'}
 
 
@@ -4658,26 +4721,26 @@ class MAYA_OT_setup_layout(Operator):
 # preferences / cheat sheet
 # --------------------------------------------------------------------------
 CHEATSHEET = [
-    ("Modeling workspace", "Maya layout (set up on install / new file): Outliner, Channel Box, Time Slider"),
+    ("Modeling workspace", "RuneBox layout (set up on install / new file): Outliner, Channels, Timeline"),
     ("F2-F6 / WarmBox Controls", "Menu set = workspace: Modeling, Rigging, Animation, FX (Geometry Nodes), Rendering (Shading)"),
-    ("RMB in Graph / Dope Sheet / Nodes", "Marking menus: tangents and keys / Hypershade-style node menu"),
+    ("RMB in Graph / Dope Sheet / Nodes", "Rune menus: tangents and keys / node menu"),
     ("Quick RMB stroke (mark)", "Runs the item without drawing the menu; each bend = one sub-menu deeper"),
-    ("RMB held still", "The menu appears (Preferences: Marking menu delay)"),
+    ("RMB held still", "The menu appears (Preferences: Rune menu delay)"),
     ("After Extrude / Bevel / ...", "First input follows the mouse: Ctrl slow, Shift fast, Ctrl+Shift snap 0.1, Tab next input, wheel segments, LMB OK, RMB reset"),
     ("Ctrl+Shift+drag manipulator / Ctrl+Shift+MMB", "Slide edge / vertex"),
     ("Ctrl+MMB drag (W / E / R)", "Move along normals / rotate local X / scale local YZ"),
     ("[ / ]", "Undo / redo view"),
     ("F7, Ctrl+Tab", "Multi-component"),
     ("K + drag", "Scrub time"),
-    ("Ctrl+Shift+X / Ctrl+Shift+Q", "Multi-Cut (Knife) / Quad Draw (Poly Build)"),
+    ("Ctrl+Shift+X / Ctrl+Shift+Q", "Knife / Poly Build"),
     ("Ctrl+Shift+A / Ctrl+Shift+I", "Select all / invert"),
     ("B+MMB drag", "Soft Select radius from 0"),
     ("Sculpt: B / M drag", "Brush size / strength"),
     ("Shift+M / Ctrl+Shift+M", "Pane header / toolbar"),
-    ("History after a click", "Picking components bakes the inputs; they stay editable in the Channel Box (clock icon)"),
-    ("Windows (WarmBox)", "Maya editors by Maya name: click = this panel, window icon = own window"),
+    ("History after a click", "Picking components bakes the inputs; they stay editable in the Channels (clock icon)"),
+    ("Windows (WarmBox)", "Editors: click = this panel, window icon = own window"),
     ("Gear next to a list item", "Option box: run with settings open (Adjust Last Operation)"),
-    ("Shift+RMB > Target Weld", "Drag a vertex (edge in edge mode) onto the target; RMB / Esc exits"),
+    ("Shift+RMB > Weld to Target", "Drag a vertex (edge in edge mode) onto the target; RMB / Esc exits"),
     ("Space tap", "Maximize panel (any editor)"),
     ("Alt+V / Alt+Shift+V", "Play / go to the first frame"),
     ("Alt+. / Alt+,", "Next / previous frame"),
@@ -4686,11 +4749,11 @@ CHEATSHEET = [
     ("WarmBox centre (Blender)", "Cameras: N Top, S Bottom, W Left, E Right, NW Front, NE Persp, SW Back, SE Camera"),
     ("WarmBox Controls", "Which rows the WarmBox shows: common, pane, Modeling / Rigging / ... (remembered)"),
     ("Hold Space", "WarmBox: menu rows + 5 zones, LMB on a menu opens it"),
-    ("Hold Q/W/E/R + LMB", "Tool marking menus (select modes, axis orientation, pivots)"),
-    ("RMB / Shift+RMB / Ctrl+RMB", "Components / Tools / Convert marking menus: depend on what is under the cursor"),
+    ("Hold Q/W/E/R + LMB", "Tool rune menus (select modes, axis orientation, pivots)"),
+    ("RMB / Shift+RMB / Ctrl+RMB", "Components / Tools / Convert rune menus: depend on what is under the cursor"),
     ("Ctrl+Shift+RMB", "Current tool options (soft selection, snapping, axis, pivot)"),
-    ("Marking menu: flick + release", "Runs the item in that direction; the list under S is clicked"),
-    ("Preferences > Edit My Marking Menus", "Your own items in runebox_user.py (opens in the Text Editor), kept across updates"),
+    ("Rune menu: flick + release", "Runs the item in that direction; the list under S is clicked"),
+    ("Preferences > Edit My Rune Menus", "Your own items in runebox_user.py (opens in the Text Editor), kept across updates"),
     ("Alt + LMB / MMB / RMB", "Tumble / Track / Dolly"),
     ("Q W E R", "Select / Move / Rotate / Scale"),
     ("F8, F9, F10, F11", "Object, Vertex, Edge, Face (Ctrl+ = convert)"),
@@ -4701,8 +4764,8 @@ CHEATSHEET = [
     ("Hold D, Insert", "Edit pivot"),
     ("B / hold B + drag", "Soft selection on/off / falloff radius"),
     ("MMB drag (W/E/R active)", "Move / rotate / scale without grabbing the manipulator"),
-    ("Ctrl+Alt+LMB drag", "Box zoom (3D, UV, Hypershade, Graph Editor)"),
-    ("Alt+MMB / Alt+RMB in 2D editors", "Track / dolly (UV, Hypershade, Graph, Dope Sheet)"),
+    ("Ctrl+Alt+LMB drag", "Box zoom (3D, UV, Shader Editor, Graph Editor)"),
+    ("Alt+MMB / Alt+RMB in 2D editors", "Track / dolly (UV, Shader Editor, Graph, Dope Sheet)"),
     ("Marquee: Shift / Ctrl / Ctrl+Shift", "Toggle / deselect / add"),
     ("Shift+click", "Toggle: a selected object / component gets deselected"),
     ("Shift+drag manipulator (edit mode)", "Extrude faces / edges and drag them (W / E / R)"),
@@ -4717,18 +4780,18 @@ CHEATSHEET = [
     ("Ctrl+G / P / Shift+P", "Group / Parent / Unparent"),
     ("Ctrl+H / Shift+H", "Hide / Show"),
     ("Delete", "Delete (edges & verts dissolve)"),
-    ("Ctrl+E", "Extrude (history ON: editable polyExtrudeFace input)"),
+    ("Ctrl+E", "Extrude (history ON: editable ExtrudeFace input)"),
     ("Click channel name, MMB-drag", "Virtual slider (Ctrl slow, Shift fast, Shift/Ctrl+click multi)"),
     ("Alt+Shift+D / Shift+RMB", "Delete History: bake all inputs into the mesh"),
-    ("Ctrl+A", "Channel Box (sidebar N, tab 'Channel Box')"),
-    ("WarmBox N zone / header icon", "Maya Layout: Outliner left + Channel Box right"),
+    ("Ctrl+A", "Channels (sidebar N, tab 'Channels')"),
+    ("WarmBox N zone / header icon", "RuneBox Layout: Outliner left + Channels right"),
     ("Header 'History' toggle", "Construction History: ops become INPUTS (edit, reorder, hide, delete)"),
     ("Ctrl+1", "Isolate select"),
     ("= / -", "Manipulator size"),
     ("Hold J", "Step snap while moving / rotating"),
     ("Arrows", "Pick-walk (Up/Down hierarchy, Left/Right components)"),
     ("S, Shift+W/E/R", "Set key: all / translate / rotate / scale"),
-    ("UV editor RMB / Shift+RMB", "UV components / UV Toolkit (Unfold, Layout, Cut, Sew...)"),
+    ("UV editor RMB / Shift+RMB", "UV components / UV Tools (Unfold, Layout, Cut, Sew...)"),
     ("Shift+> / Shift+<", "Grow / Shrink selection"),
     ("Double-click edge", "Select edge loop"),
     ("Ctrl+LMB / Ctrl+Shift+LMB", "Deselect / Add"),
@@ -4742,7 +4805,7 @@ class MAYA_Prefs(AddonPreferences):
     bl_idname = __package__
 
     hotbox_delay: IntProperty(name="WarmBox hold delay (ms)", default=150, min=50, max=1000)
-    rune_delay: IntProperty(name="Marking menu delay (ms)", default=200, min=0, max=1000,
+    rune_delay: IntProperty(name="Rune menu delay (ms)", default=200, min=0, max=1000,
                             description="Hold the mouse still this long to see the menu; "
                                         "a quicker stroke runs the item without drawing it (a mark)")
     hb_common: BoolProperty(name="Show Common Menus", default=True)
@@ -4756,7 +4819,7 @@ class MAYA_Prefs(AddonPreferences):
     hb_style: EnumProperty(name="WarmBox Style", default='ALL', items=[
         ('ALL', "Zones and Menu Rows", ""), ('ZONES', "Zones Only", ""), ('CENTER', "Center Zone Only", "")])
     orbit_selection: BoolProperty(
-        name="Tumble around selection",
+        name="Orbit around selection",
         default=True,
         update=lambda self, ctx: setattr(ctx.preferences.inputs, "use_rotate_around_active", self.orbit_selection),
     )
@@ -4766,13 +4829,13 @@ class MAYA_Prefs(AddonPreferences):
 
     def draw(self, context):
         col = self.layout.column()
-        col.operator("maya.maya_workspace", icon='WORKSPACE')
+        col.operator("runebox.maya_workspace", icon='WORKSPACE')
         col.prop(self, "dolly_invert")
         col.prop(self, "hotbox_delay")
         col.prop(self, "rune_delay")
         col.prop(self, "orbit_selection")
-        col.operator("maya.setup_layout", icon='WORKSPACE')
-        col.operator("maya.user_menus", icon='TEXT')
+        col.operator("runebox.setup_layout", icon='WORKSPACE')
+        col.operator("runebox.user_menus", icon='TEXT')
         row = self.layout.row(align=True)        # feedback goes to GitHub
         for text, icon, url in (("Report a Bug (web)", 'ERROR', REPO_URL + "/issues/new?template=bug_report.yml"),
                                 ("Request a Feature (web)", 'LIGHT', REPO_URL + "/issues/new?template=feature_request.yml"),
@@ -4809,11 +4872,11 @@ def _kmi(km, idname, key, value='PRESS', shift=False, ctrl=False, alt=False, rep
 
 
 def _rmb_menus(km):
-    """RMB marking menus. Also bound in the mode keymaps: their RMB context menus come before "3D View"."""
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', kind='COMPONENTS')
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', shift=True, kind='TOOLS')
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', ctrl=True, kind='CONVERT')
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', ctrl=True, shift=True, kind='OPTIONS')
+    """RMB rune menus. Also bound in the mode keymaps: their RMB context menus come before "3D View"."""
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', kind='COMPONENTS')
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', shift=True, kind='TOOLS')
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', ctrl=True, kind='CONVERT')
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', ctrl=True, shift=True, kind='OPTIONS')
     # Maya Shift+Space: maximize the pane. Here too, so a mode's own Shift+Space (asset shelf) can't win
     _kmi(km, "screen.screen_full_area", 'SPACE', shift=True)
 
@@ -4830,42 +4893,42 @@ def register_keymaps():
     # navigation
     _kmi(km, "view3d.rotate", 'LEFTMOUSE', alt=True)
     _kmi(km, "view3d.move", 'MIDDLEMOUSE', alt=True)
-    _kmi(km, "maya.dolly", 'RIGHTMOUSE', alt=True)
+    _kmi(km, "runebox.dolly", 'RIGHTMOUSE', alt=True)
     _kmi(km, "view3d.view_selected", 'F')
     _kmi(km, "view3d.view_selected", 'F', shift=True)
     _kmi(km, "view3d.view_all", 'A', center=False)
     # WarmBox
-    _kmi(km, "maya.space_hotbox", 'SPACE')
+    _kmi(km, "runebox.space_hotbox", 'SPACE')
     _kmi(km, "screen.screen_full_area", 'SPACE', ctrl=True, use_hide_panels=True)
-    # marking menus
+    # rune menus
     _rmb_menus(km)
     # tools
     for key in ('Q', 'W', 'E', 'R'):
-        _kmi(km, "maya.tool_key", key, tool=key)
+        _kmi(km, "runebox.tool_key", key, tool=key)
     # components
-    _kmi(km, "maya.component_mode", 'F8', mode='TOGGLE')
-    _kmi(km, "maya.component_mode", 'F9', mode='VERT')
-    _kmi(km, "maya.component_mode", 'F10', mode='EDGE')
-    _kmi(km, "maya.component_mode", 'F11', mode='FACE')
-    _kmi(km, "maya.convert_selection", 'F9', ctrl=True, to='VERT')
-    _kmi(km, "maya.convert_selection", 'F10', ctrl=True, to='EDGE')
-    _kmi(km, "maya.convert_selection", 'F11', ctrl=True, to='FACE')
+    _kmi(km, "runebox.component_mode", 'F8', mode='TOGGLE')
+    _kmi(km, "runebox.component_mode", 'F9', mode='VERT')
+    _kmi(km, "runebox.component_mode", 'F10', mode='EDGE')
+    _kmi(km, "runebox.component_mode", 'F11', mode='FACE')
+    _kmi(km, "runebox.convert_selection", 'F9', ctrl=True, to='VERT')
+    _kmi(km, "runebox.convert_selection", 'F10', ctrl=True, to='EDGE')
+    _kmi(km, "runebox.convert_selection", 'F11', ctrl=True, to='FACE')
     # smooth preview + display
     for key, lvl in (('ONE', 1), ('TWO', 2), ('THREE', 3)):
-        _kmi(km, "maya.smooth_preview", key, level=lvl)
-    _kmi(km, "maya.smooth_preview", 'PAGE_UP', step=1)
-    _kmi(km, "maya.smooth_preview", 'PAGE_DOWN', step=-1)
+        _kmi(km, "runebox.smooth_preview", key, level=lvl)
+    _kmi(km, "runebox.smooth_preview", 'PAGE_UP', step=1)
+    _kmi(km, "runebox.smooth_preview", 'PAGE_DOWN', step=-1)
     for key, m in (('FOUR', '4'), ('FIVE', '5'), ('SIX', '6'), ('SEVEN', '7')):
-        _kmi(km, "maya.display", key, mode=m)
+        _kmi(km, "runebox.display", key, mode=m)
     # hold keys
     for key, what in (('X', 'GRID'), ('C', 'EDGE'), ('V', 'VERTEX'), ('D', 'PIVOT')):
-        _kmi(km, "maya.hold", key, 'PRESS', what=what, state='PRESS')
-        _kmi(km, "maya.hold", key, 'RELEASE', what=what, state='RELEASE')
-    _kmi(km, "maya.insert_pivot", 'INSERT')
-    _kmi(km, "maya.soft_select", 'B')
+        _kmi(km, "runebox.hold", key, 'PRESS', what=what, state='PRESS')
+        _kmi(km, "runebox.hold", key, 'RELEASE', what=what, state='RELEASE')
+    _kmi(km, "runebox.insert_pivot", 'INSERT')
+    _kmi(km, "runebox.soft_select", 'B')
     _kmi(km, "screen.redo_last", 'Y')          # Blender's F9 "Adjust Last Operation"
-    _kmi(km, "maya.virtual_slider", 'MIDDLEMOUSE')
-    _kmi(km, "maya.delete_history", 'D', alt=True, shift=True)
+    _kmi(km, "runebox.virtual_slider", 'MIDDLEMOUSE')
+    _kmi(km, "runebox.delete_history", 'D', alt=True, shift=True)
     # edit
     _kmi(km, "screen.repeat_last", 'G')
     _kmi(km, "ed.redo", 'Z', shift=True)
@@ -4873,27 +4936,27 @@ def register_keymaps():
     _kmi(km, "view3d.view_all", 'A', shift=True, center=False)
     _kmi(km, "screen.screen_full_area", 'SPACE', shift=True)
     _kmi(km, "view3d.localview", 'L', shift=True)
-    _kmi(km, "maya.delete", 'DEL')
-    _kmi(km, "maya.delete", 'BACK_SPACE')
+    _kmi(km, "runebox.delete", 'DEL')
+    _kmi(km, "runebox.delete", 'BACK_SPACE')
     _kmi(km, "view3d.zoom_border", 'LEFTMOUSE', 'CLICK_DRAG', ctrl=True, alt=True, wait_for_input=False)
     _kmi(km, "ed.undo", 'Z')
-    _kmi(km, "maya.background", 'B', alt=True)
-    _kmi(km, "maya.channel_box", 'A', ctrl=True)
+    _kmi(km, "runebox.background", 'B', alt=True)
+    _kmi(km, "runebox.channel_box", 'A', ctrl=True)
     _kmi(km, "view3d.localview", 'ONE', ctrl=True)        # Isolate Select
-    _kmi(km, "maya.view_history", 'LEFT_BRACKET', step=-1)
-    _kmi(km, "maya.view_history", 'RIGHT_BRACKET', step=1)
-    _kmi(km, "maya.multi_component", 'F7')
-    _kmi(km, "maya.multi_component", 'TAB', ctrl=True)
-    _kmi(km, "maya.time_scrub", 'K')
-    _kmi(km, "maya.toggle_panes", 'M', shift=True, what='HEADER')
-    _kmi(km, "maya.toggle_panes", 'M', ctrl=True, shift=True, what='TOOLBAR')
-    _kmi(km, "wm.tool_set_by_id", 'X', ctrl=True, shift=True, name="builtin.knife")         # Multi-Cut
-    _kmi(km, "wm.tool_set_by_id", 'Q', ctrl=True, shift=True, name="builtin.poly_build")    # Quad Draw
+    _kmi(km, "runebox.view_history", 'LEFT_BRACKET', step=-1)
+    _kmi(km, "runebox.view_history", 'RIGHT_BRACKET', step=1)
+    _kmi(km, "runebox.multi_component", 'F7')
+    _kmi(km, "runebox.multi_component", 'TAB', ctrl=True)
+    _kmi(km, "runebox.time_scrub", 'K')
+    _kmi(km, "runebox.toggle_panes", 'M', shift=True, what='HEADER')
+    _kmi(km, "runebox.toggle_panes", 'M', ctrl=True, shift=True, what='TOOLBAR')
+    _kmi(km, "wm.tool_set_by_id", 'X', ctrl=True, shift=True, name="builtin.knife")         # Knife
+    _kmi(km, "wm.tool_set_by_id", 'Q', ctrl=True, shift=True, name="builtin.poly_build")    # Poly Build
     for key, k in (('EQUAL', 1.15), ('MINUS', 0.87)):
         # `value` is _kmi's own arg (key event), so set the op's `value` afterwards
         _kmi(km, "wm.context_scale_int", key, data_path="preferences.view.gizmo_size").properties.value = k
-    _kmi(km, "maya.hold", 'J', 'PRESS', what='STEP', state='PRESS')
-    _kmi(km, "maya.hold", 'J', 'RELEASE', what='STEP', state='RELEASE')
+    _kmi(km, "runebox.hold", 'J', 'PRESS', what='STEP', state='PRESS')
+    _kmi(km, "runebox.hold", 'J', 'RELEASE', what='STEP', state='RELEASE')
 
     # ---------------- Object mode ----------------
     km = kc.keymaps.new(name="Object Mode", space_type='EMPTY')
@@ -4902,7 +4965,7 @@ def register_keymaps():
     _kmi(km, "object.duplicate_move", 'D', shift=True)
     _kmi(km, "object.duplicate_move_linked", 'D', ctrl=True, shift=True)
     _kmi(km, "object.hide_view_set", 'H', alt=True, unselected=True)
-    _kmi(km, "maya.group", 'G', ctrl=True)
+    _kmi(km, "runebox.group", 'G', ctrl=True)
     _kmi(km, "object.parent_set", 'P', type='OBJECT', keep_transform=True)
     _kmi(km, "object.parent_clear", 'P', shift=True, type='CLEAR_KEEP_TRANSFORM')
     _kmi(km, "object.hide_view_set", 'H', ctrl=True, unselected=False)
@@ -4911,7 +4974,7 @@ def register_keymaps():
     _kmi(km, "view3d.select", 'LEFTMOUSE', ctrl=True, deselect=True)
     _kmi(km, "view3d.select", 'LEFTMOUSE', ctrl=True, shift=True, extend=True)
     _kmi(km, "view3d.localview", 'ONE', ctrl=True)
-    _kmi(km, "maya.select_toggle", 'LEFTMOUSE', 'CLICK', shift=True)
+    _kmi(km, "runebox.select_toggle", 'LEFTMOUSE', 'CLICK', shift=True)
     # pick-walk
     _kmi(km, "object.select_hierarchy", 'UP_ARROW', direction='PARENT')
     _kmi(km, "object.select_all", 'A', ctrl=True, shift=True, action='SELECT')
@@ -4929,24 +4992,24 @@ def register_keymaps():
     for name in ("Curve", "Armature", "Pose", "Lattice"):
         _rmb_menus(kc.keymaps.new(name=name, space_type='EMPTY'))
     _kmi(km, "mesh.duplicate_move", 'D', ctrl=True)
-    _kmi(km, "maya.extrude", 'E', ctrl=True)
+    _kmi(km, "runebox.extrude", 'E', ctrl=True)
     _kmi(km, "mesh.select_more", 'PERIOD', shift=True)
     _kmi(km, "mesh.select_all", 'A', ctrl=True, shift=True, action='SELECT')
     _kmi(km, "mesh.select_all", 'I', ctrl=True, shift=True, action='INVERT')
-    _kmi(km, "maya.slide", 'MIDDLEMOUSE', ctrl=True, shift=True)
-    _kmi(km, "maya.time_scrub", 'K')
-    _kmi(km, "maya.ctrl_mmb", 'MIDDLEMOUSE', ctrl=True)
+    _kmi(km, "runebox.slide", 'MIDDLEMOUSE', ctrl=True, shift=True)
+    _kmi(km, "runebox.time_scrub", 'K')
+    _kmi(km, "runebox.ctrl_mmb", 'MIDDLEMOUSE', ctrl=True)
     _kmi(km, "mesh.select_less", 'COMMA', shift=True)
     _kmi(km, "mesh.hide", 'H', ctrl=True, unselected=False)
     _kmi(km, "mesh.reveal", 'H', shift=True)
     _kmi(km, "mesh.hide", 'H', alt=True, unselected=True)
     _kmi(km, "mesh.reveal", 'H', ctrl=True, shift=True)
     _kmi(km, "view3d.localview", 'ONE', ctrl=True)
-    _kmi(km, "maya.select_toggle", 'LEFTMOUSE', 'CLICK', shift=True)
+    _kmi(km, "runebox.select_toggle", 'LEFTMOUSE', 'CLICK', shift=True)
     _kmi(km, "mesh.select_prev_item", 'LEFT_ARROW')       # pick-walk along selection history
     _kmi(km, "mesh.select_next_item", 'RIGHT_ARROW')
-    _kmi(km, "maya.hold", 'J', 'PRESS', what='STEP', state='PRESS')
-    _kmi(km, "maya.hold", 'J', 'RELEASE', what='STEP', state='RELEASE')
+    _kmi(km, "runebox.hold", 'J', 'PRESS', what='STEP', state='PRESS')
+    _kmi(km, "runebox.hold", 'J', 'RELEASE', what='STEP', state='RELEASE')
     _kmi(km, "mesh.loop_select", 'LEFTMOUSE', 'DOUBLE_CLICK')
     _kmi(km, "mesh.loop_select", 'LEFTMOUSE', 'DOUBLE_CLICK', shift=True, extend=True)
     _kmi(km, "view3d.select", 'LEFTMOUSE', ctrl=True, deselect=True)
@@ -4955,27 +5018,27 @@ def register_keymaps():
     # ---------------- UV editor ----------------
     km = kc.keymaps.new(name="Image", space_type='IMAGE_EDITOR')
     _kmi(km, "image.view_pan", 'MIDDLEMOUSE', alt=True)
-    _kmi(km, "maya.dolly_2d", 'RIGHTMOUSE', alt=True)
+    _kmi(km, "runebox.dolly_2d", 'RIGHTMOUSE', alt=True)
     _kmi(km, "image.view_zoom_border", 'LEFTMOUSE', 'CLICK_DRAG', ctrl=True, alt=True, wait_for_input=False)
     _kmi(km, "ed.undo", 'Z')
     _kmi(km, "ed.redo", 'Z', shift=True)
     _kmi(km, "image.view_selected", 'F')
     _kmi(km, "image.view_all", 'A', fit_view=True)
-    _kmi(km, "maya.space_hotbox", 'SPACE')
+    _kmi(km, "runebox.space_hotbox", 'SPACE')
     for key, tool in (('Q', "builtin.select_box"), ('W', "builtin.move"),
                       ('E', "builtin.rotate"), ('R', "builtin.scale")):
         _kmi(km, "wm.tool_set_by_id", key, name=tool)
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', kind='MENU', menu=MAYA_MT_mm_uv_components.bl_idname)
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', shift=True, kind='MENU', menu=MAYA_MT_mm_uv_tools.bl_idname)
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', kind='MENU', menu=RUNEBOX_MT_mm_uv_components.bl_idname)
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', shift=True, kind='MENU', menu=RUNEBOX_MT_mm_uv_tools.bl_idname)
     # the UV Editor mode keymap has its own RMB context menu and comes before "Image"
     km = kc.keymaps.new(name="UV Editor", space_type='EMPTY')
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', kind='MENU', menu=MAYA_MT_mm_uv_components.bl_idname)
-    _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', shift=True, kind='MENU', menu=MAYA_MT_mm_uv_tools.bl_idname)
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', kind='MENU', menu=RUNEBOX_MT_mm_uv_components.bl_idname)
+    _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', shift=True, kind='MENU', menu=RUNEBOX_MT_mm_uv_tools.bl_idname)
 
-    # ---------------- 2D editors (Hypershade / Graph / Dope Sheet / timeline) ----------------
+    # ---------------- 2D editors (Shader Editor / Graph / Dope Sheet / timeline) ----------------
     km = kc.keymaps.new(name="View2D", space_type='EMPTY')
     _kmi(km, "view2d.pan", 'MIDDLEMOUSE', alt=True)
-    _kmi(km, "maya.dolly_2d", 'RIGHTMOUSE', alt=True)
+    _kmi(km, "runebox.dolly_2d", 'RIGHTMOUSE', alt=True)
     _kmi(km, "view2d.zoom_border", 'LEFTMOUSE', 'CLICK_DRAG', ctrl=True, alt=True, wait_for_input=False)
     for name, space, prefix in (("Node Editor", 'NODE_EDITOR', "node"),
                                 ("Graph Editor", 'GRAPH_EDITOR', "graph"),
@@ -4991,22 +5054,22 @@ def register_keymaps():
                  "3D View Tool: Select Lasso", "3D View Tool: Select Lasso (fallback)"):
         km = kc.keymaps.new(name=name, space_type='VIEW_3D', region_type='WINDOW', tool=True)
         for shift, ctrl in ((False, False), (True, False), (False, True), (True, True)):
-            _kmi(km, "maya.bake_on_select", 'LEFTMOUSE', 'PRESS', shift=shift, ctrl=ctrl)
+            _kmi(km, "runebox.bake_on_select", 'LEFTMOUSE', 'PRESS', shift=shift, ctrl=ctrl)
     km = kc.keymaps.new(name="Mesh", space_type='EMPTY')
     for shift, ctrl in ((False, False), (True, False), (False, True), (True, True)):
-        _kmi(km, "maya.bake_on_select", 'LEFTMOUSE', 'PRESS', shift=shift, ctrl=ctrl)
+        _kmi(km, "runebox.bake_on_select", 'LEFTMOUSE', 'PRESS', shift=shift, ctrl=ctrl)
 
     # ---------------- Shift+click toggle with W/E/R (their fallback Tweak selects on PRESS) ----------------
     for name in ("3D View Tool: Tweak", "3D View Tool: Tweak (fallback)"):
         km = kc.keymaps.new(name=name, space_type='VIEW_3D', region_type='WINDOW', tool=True)
-        _kmi(km, "maya.select_toggle", 'LEFTMOUSE', 'PRESS', shift=True)
+        _kmi(km, "runebox.select_toggle", 'LEFTMOUSE', 'PRESS', shift=True)
 
     # ---------------- Shift+drag manipulator = extrude (Maya 2016+) ----------------
     # gizmo keymaps take any modifiers; ours runs first, extrudes, then passes the drag on
     for name in ("Generic Gizmo Maybe Drag", "Generic Gizmo Drag", "Generic Gizmo Click Drag"):
         km = kc.keymaps.new(name=name, space_type='EMPTY')
-        _kmi(km, "maya.gizmo_extrude", 'LEFTMOUSE', 'CLICK_DRAG', shift=True)
-        _kmi(km, "maya.slide", 'LEFTMOUSE', 'CLICK_DRAG', ctrl=True, shift=True)
+        _kmi(km, "runebox.gizmo_extrude", 'LEFTMOUSE', 'CLICK_DRAG', shift=True)
+        _kmi(km, "runebox.slide", 'LEFTMOUSE', 'CLICK_DRAG', ctrl=True, shift=True)
 
     # ---------------- Sculpt: B = brush size, M = strength (Maya), cloned from Blender's F / Shift+F ----------------
     dk = bpy.context.window_manager.keyconfigs.default
@@ -5051,21 +5114,21 @@ def register_keymaps():
 
 
 def register_editor_menus(kc):
-    for name, space, menu in (("Graph Editor", 'GRAPH_EDITOR', "MAYA_MT_mm_graph"),
-                              ("Dopesheet", 'DOPESHEET_EDITOR', "MAYA_MT_mm_dopesheet"),
-                              ("Node Editor", 'NODE_EDITOR', "MAYA_MT_mm_node")):
+    for name, space, menu in (("Graph Editor", 'GRAPH_EDITOR', "RUNEBOX_MT_mm_graph"),
+                              ("Dopesheet", 'DOPESHEET_EDITOR', "RUNEBOX_MT_mm_dopesheet"),
+                              ("Node Editor", 'NODE_EDITOR', "RUNEBOX_MT_mm_node")):
         km = kc.keymaps.new(name=name, space_type=space)
-        _kmi(km, "maya.marking_menu", 'RIGHTMOUSE', kind='MENU', menu=menu)
+        _kmi(km, "runebox.rune_menu", 'RIGHTMOUSE', kind='MENU', menu=menu)
 
 
 def register_global_keymaps(kc):
     # Maya menu sets on F2..F6 (Blender's F2 rename / F3 search / F4 file menu move to the WarmBox)
     km = kc.keymaps.new(name="Window", space_type='EMPTY')
     for (key, _n, fkey) in MENU_SETS:
-        _kmi(km, "maya.menu_set", fkey, set=key)
+        _kmi(km, "runebox.menu_set", fkey, set=key)
     # Space anywhere (overrides Blender's Play), Maya playback keys
     km = kc.keymaps.new(name="Frames", space_type='EMPTY')
-    _kmi(km, "maya.space_hotbox", 'SPACE')
+    _kmi(km, "runebox.space_hotbox", 'SPACE')
     _kmi(km, "screen.animation_play", 'V', alt=True)
     _kmi(km, "screen.frame_jump", 'V', alt=True, shift=True, end=False)       # Maya: go to min frame
     _kmi(km, "screen.frame_offset", 'PERIOD', alt=True, delta=1)
@@ -5085,31 +5148,31 @@ def unregister_keymaps():
 
 # --------------------------------------------------------------------------
 classes = (
-    MAYA_OT_component_mode, MAYA_OT_convert_selection, MAYA_OT_smooth_preview,
-    MAYA_OT_display, MAYA_OT_delete, MAYA_OT_group, MAYA_OT_separate,
-    MAYA_OT_hold, MAYA_OT_insert_pivot, MAYA_OT_soft_select, MAYA_OT_space,
-    MAYA_OT_workspace, MAYA_OT_tool_key,
-    MAYA_OT_menu_set, MAYA_MT_menu_sets,
-    MAYA_OT_select_toggle, MAYA_OT_gizmo_extrude,
-    MAYA_OT_slide,
-    MAYA_OT_ctrl_mmb,
-    MAYA_OT_multi_component,
-    MAYA_OT_time_scrub,
-    MAYA_OT_view_history,
-    MAYA_OT_target_weld, MAYA_OT_reset_transform, MAYA_OT_dolly, MAYA_OT_dolly_2d, MAYA_OT_background, MAYA_OT_channel_box, MAYA_OT_maya_workspace,
-    MAYA_MT_mm_uv_tools, MAYA_MT_mm_uv_components,
-    MAYA_MT_zone_north, MAYA_MT_zone_south, MAYA_MT_zone_east, MAYA_MT_zone_west,
-    MAYA_MT_zone_center, MAYA_MT_tool_q, MAYA_MT_tool_w, MAYA_MT_tool_e, MAYA_MT_tool_r,
-    MAYA_OT_channel_select, MAYA_OT_channel_clear, MAYA_OT_virtual_slider,
-    MAYA_OT_extrude, MAYA_OT_bevel, MAYA_OT_delete_history, MAYA_OT_history_op,
-    MAYA_PT_channel_box, MAYA_OT_setup_layout,
-    MAYA_MT_hotbox, MAYA_MT_mm_components, MAYA_MT_mm_tools, MAYA_MT_mm_convert,
-    MAYA_OT_marking_menu, MAYA_OT_edit_run, MAYA_OT_user_menus,
-    MAYA_MT_hotbox_controls, MAYA_MT_hb_mesh, MAYA_MT_hb_mesh_tools, MAYA_MT_hb_mesh_display, MAYA_OT_create_polygon, MAYA_OT_assign_material,
-    MAYA_MT_assign_existing, MAYA_MT_merge_verts, MAYA_MT_merge_edges, MAYA_MT_spin_edge,
-    MAYA_MT_soften_harden, MAYA_MT_mm_empty, MAYA_MT_mm_options,
-    MAYA_OT_toggle_panes, MAYA_OT_option_box, MAYA_OT_bake_on_select, MAYA_OT_open_editor, MAYA_MT_editors, MAYA_MT_mm_curve_components, MAYA_MT_mm_armature_components,
-    MAYA_MT_mm_other_components, MAYA_MT_mm_graph, MAYA_MT_mm_dopesheet, MAYA_MT_mm_node,
+    RUNEBOX_OT_component_mode, RUNEBOX_OT_convert_selection, RUNEBOX_OT_smooth_preview,
+    RUNEBOX_OT_display, RUNEBOX_OT_delete, RUNEBOX_OT_group, RUNEBOX_OT_separate,
+    RUNEBOX_OT_hold, RUNEBOX_OT_insert_pivot, RUNEBOX_OT_soft_select, RUNEBOX_OT_space,
+    RUNEBOX_OT_workspace, RUNEBOX_OT_tool_key,
+    RUNEBOX_OT_menu_set, RUNEBOX_MT_menu_sets,
+    RUNEBOX_OT_select_toggle, RUNEBOX_OT_gizmo_extrude,
+    RUNEBOX_OT_slide,
+    RUNEBOX_OT_ctrl_mmb,
+    RUNEBOX_OT_multi_component,
+    RUNEBOX_OT_time_scrub,
+    RUNEBOX_OT_view_history,
+    RUNEBOX_OT_target_weld, RUNEBOX_OT_reset_transform, RUNEBOX_OT_dolly, RUNEBOX_OT_dolly_2d, RUNEBOX_OT_background, RUNEBOX_OT_channel_box, RUNEBOX_OT_maya_workspace,
+    RUNEBOX_MT_mm_uv_tools, RUNEBOX_MT_mm_uv_components,
+    RUNEBOX_MT_zone_north, RUNEBOX_MT_zone_south, RUNEBOX_MT_zone_east, RUNEBOX_MT_zone_west,
+    RUNEBOX_MT_zone_center, RUNEBOX_MT_tool_q, RUNEBOX_MT_tool_w, RUNEBOX_MT_tool_e, RUNEBOX_MT_tool_r,
+    RUNEBOX_OT_channel_select, RUNEBOX_OT_channel_clear, RUNEBOX_OT_virtual_slider,
+    RUNEBOX_OT_extrude, RUNEBOX_OT_bevel, RUNEBOX_OT_delete_history, RUNEBOX_OT_history_op,
+    RUNEBOX_PT_channel_box, RUNEBOX_OT_setup_layout,
+    RUNEBOX_MT_hotbox, RUNEBOX_MT_mm_components, RUNEBOX_MT_mm_tools, RUNEBOX_MT_mm_convert,
+    RUNEBOX_OT_rune_menu, RUNEBOX_OT_edit_run, RUNEBOX_OT_user_menus,
+    RUNEBOX_MT_hotbox_controls, RUNEBOX_MT_hb_mesh, RUNEBOX_MT_hb_mesh_tools, RUNEBOX_MT_hb_mesh_display, RUNEBOX_OT_create_polygon, RUNEBOX_OT_assign_material,
+    RUNEBOX_MT_assign_existing, RUNEBOX_MT_merge_verts, RUNEBOX_MT_merge_edges, RUNEBOX_MT_spin_edge,
+    RUNEBOX_MT_soften_harden, RUNEBOX_MT_mm_empty, RUNEBOX_MT_mm_options,
+    RUNEBOX_OT_toggle_panes, RUNEBOX_OT_option_box, RUNEBOX_OT_bake_on_select, RUNEBOX_OT_open_editor, RUNEBOX_MT_editors, RUNEBOX_MT_mm_curve_components, RUNEBOX_MT_mm_armature_components,
+    RUNEBOX_MT_mm_other_components, RUNEBOX_MT_mm_graph, RUNEBOX_MT_mm_dopesheet, RUNEBOX_MT_mm_node,
     *SET_MENU_CLASSES,
     *SUB_PIE_CLASSES,
     MAYA_Prefs,
@@ -5119,10 +5182,10 @@ classes = (
 def register():
     bpy.types.Scene.maya_construction_history = BoolProperty(
         name="Construction History",
-        description="Extrude/Bevel create editable polyExtrudeFace/polyBevel inputs instead of baked geometry",
+        description="Extrude/Bevel create editable ExtrudeFace/Bevel inputs instead of baked geometry",
         default=True)
     bpy.types.WindowManager.maya_menu_set = EnumProperty(
-        name="Menu Set", description="Maya menu set: which menus the WarmBox shows (F2-F6)",
+        name="Menu Set", description="Menu set: which menus the WarmBox shows (F2-F6)",
         items=[(k, n, f"{n} ({f})") for k, n, f in MENU_SETS], default='MODELING')
     for c in classes:
         bpy.utils.register_class(c)
@@ -5133,13 +5196,24 @@ def register():
     bpy.app.timers.register(_view_watch, persistent=True)
     if not bpy.app.background:
         bpy.app.timers.register(_startup_style, first_interval=0.5)
+    global _ORBIT_BEFORE
     try:
-        bpy.context.preferences.inputs.use_rotate_around_active = True
+        inputs = bpy.context.preferences.inputs
+        _ORBIT_BEFORE = inputs.use_rotate_around_active
+        inputs.use_rotate_around_active = _prefs().orbit_selection
     except Exception:
         pass
 
 
+_ORBIT_BEFORE = None      # the user's own Orbit Around Selection, given back on disable
+
+
 def unregister():
+    if _ORBIT_BEFORE is not None:
+        try:
+            bpy.context.preferences.inputs.use_rotate_around_active = _ORBIT_BEFORE
+        except Exception:
+            pass
     if bpy.app.timers.is_registered(_view_watch):
         bpy.app.timers.unregister(_view_watch)
     if bpy.app.timers.is_registered(_hist_watch):

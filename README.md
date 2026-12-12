@@ -1,63 +1,134 @@
-# RuneBox
+<p align="center"><img src="docs/img/hero.png" alt="RuneBox: Maya muscle memory, now in Blender"></p>
 
-> **1.0.0 is the first public release.** Expect rough edges, and please [tell us](#feedback) what works differently from Maya.
+<p align="center">
+  <a href="https://github.com/andrewdrogin/RuneBox/releases/latest"><b>⬇ Download</b></a> ·
+  <a href="#install-in-30-seconds">Install</a> ·
+  <a href="docs/MANUAL.md">Manual</a> ·
+  <a href="#feedback">Feedback</a>
+  <br><sub>Free · open source (GPL) · Blender 5.0+</sub>
+</p>
 
-**A familiar workflow for people coming to Blender from Autodesk® Maya® software.** You get marking menus that you can fire with quick mouse strokes ("runes"), a Space-hold WarmBox, construction history you can edit in a Channel Box, and the Maya hotkeys your hands already know.
+You've modeled in Maya for years. Then you open Blender, and your hands betray you. RMB doesn't open a menu, Space plays the timeline, Q isn't select, and your Extrude is gone the moment you click away.
 
-![Modeling workspace with the WarmBox](docs/img/modeling_layout.png)
+**RuneBox gives your hands their habits back.** You get the radial menus you flick without looking, the box of everything under Space, construction history you can come back to, and the hotkeys you stopped thinking about a decade ago. It's all still Blender underneath.
 
-> RuneBox is an independent, free GPL add-on for Blender. It is **not affiliated with, endorsed by or sponsored by Autodesk, Inc.** It contains no Autodesk code, assets, icons or documentation. Autodesk and Maya are registered trademarks of Autodesk, Inc. and/or its subsidiaries and/or affiliates in the USA and/or other countries. Maya names of tools and editors are used only to describe a familiar workflow. All other trademarks belong to their respective holders.
+![A quick RMB flick runs Extrude without the menu ever appearing](docs/img/rune_extrude.gif)
 
-## Install
+## Your hands already know this
 
-RuneBox is a Blender extension. It needs Blender 5.0 or newer and was tested on 5.3.
+| You do this, like in Maya | RuneBox does |
+|---|---|
+| **Hold RMB** over a mesh | Components menu: vertex, edge, face, UV, object |
+| **Shift+RMB** in face mode | Extrude, Bevel, Bridge, Poke, Knife… |
+| **Flick RMB** without waiting | Runs the item. The menu never even draws |
+| **Hold Space** | WarmBox: every menu, five zones, cameras |
+| **Q W E R** | Select, Move, Rotate, Scale |
+| **F8 / F9 / F10 / F11** | Object / Vertex / Edge / Face |
+| **1 / 2 / 3** | Smooth preview off / cage / smooth |
+| **Alt + LMB / MMB / RMB** | Tumble / Track / Dolly |
+| **Hold X / C / V** | Snap to grid / edge / vertex |
+| **F2 – F6** | Menu sets: Modeling, Rigging, Animation, FX, Rendering |
+| **Change the Bevel later** | Bevel1 is still in the Channels panel. Drag its width |
 
-**Option 1. Drag and drop**
+## Runes: menus you don't have to look at
 
-1. Download `runebox-x.y.z.zip` from [Releases](https://github.com/andrewdrogin/RuneBox/releases).
-2. Drag the zip into the Blender window and confirm.
+<table>
+<tr>
+<td width="50%"><img src="docs/img/rune_merge.gif" alt="Bent stroke into a sub-menu"></td>
+<td width="50%"><img src="docs/img/rune_hold.gif" alt="Hold still to see the menu"></td>
+</tr>
+<tr>
+<td><b>Bend the stroke</b> to go one sub-menu deeper. <i>Up, then left</i> is Merge Vertices › Merge, and the distance follows the mouse.</td>
+<td><b>Hold the mouse still</b> and the menu appears, so you can learn the directions first. Soon you won't need to.</td>
+</tr>
+</table>
 
-**Option 2. Repository with automatic updates**
+Every menu depends on what is under the cursor: object, vertex, edge, face, UV, curve or bone. Rune menus also work in the Graph Editor, Dope Sheet and node editors. You can add your own items in a plain text file.
 
-1. Open *Edit > Preferences > Get Extensions*, then *Repositories* (the ▾ in the top right) > **+** > *Add Remote Repository*.
-2. Use this URL:
-   ```
-   https://andrewdrogin.github.io/RuneBox/index.json
-   ```
-3. Search for **RuneBox** in *Get Extensions* and click *Install*. New versions appear under *Get Extensions > ▾ > Check for Updates*.
+| RMB over an object | Shift+RMB in face mode |
+|---|---|
+| ![Components menu](docs/img/rune_menu_components.png) | ![Face tools menu](docs/img/rune_menu_face_tools.png) |
 
-**Option 3. From disk**
+## WarmBox: everything under the Space bar
 
-*Edit > Preferences > Get Extensions > ▾ > Install from Disk…*, then pick the zip.
+![Hold Space for the WarmBox](docs/img/warmbox.gif)
 
-Once it is enabled, the **Modeling** workspace switches to a Maya layout: Outliner on the left, Channel Box on the right, a Time Slider below. The other workspaces are left alone.
+Hold Space and every menu is around the cursor. The bottom row follows your menu set, the centre zone switches cameras, and *WarmBox Controls* switches workspaces.
 
-## What's inside
+## Construction history, the way you expect
+
+<img align="right" src="docs/img/channels_history.png" width="260" alt="Channels panel with a Bevel input">
+
+Turn on **History** in the header. Extrude, Bevel, Chamfer, Merge, Reduce, Smooth and friends become **inputs** in the Channels panel: ExtrudeFace1, Bevel1, MergeVertices1.
+
+- Change a value ten steps later, and everything built on top is rebuilt.
+- Inputs stay editable after you select other components.
+- Right after an operation, its first value **follows the mouse**. Ctrl is slow, Shift is fast, Ctrl+Shift snaps, Tab goes to the next value, the wheel changes segments.
+- Click a channel name, then MMB-drag in the viewport (virtual slider).
+- **Alt+Shift+D** deletes history when you're happy with the result.
+
+<br clear="right">
+
+## And the little things
 
 | | |
 |---|---|
-| **Marking menus** | RMB / Shift+RMB / Ctrl+RMB / Ctrl+Shift+RMB give Components, Tools, Convert and Tool Options. Each menu depends on what is under the cursor (object, vertex, edge, face, UV, curve, bone…), and the same menus work in the Graph Editor, Dope Sheet and node editors. |
-| **Runes** | A quick RMB stroke runs the item without drawing the menu. Each bend in the stroke goes one sub-menu deeper. Hold the mouse still and the menu appears. |
-| **WarmBox** | Hold Space for menu rows and five zones. The bottom row follows the current workspace (menu set), and the centre switches cameras. |
-| **Menu sets = workspaces** | F2 Modeling, F3 Rigging, F4 Animation, F5 FX (Geometry Nodes), F6 Rendering (Shading). |
-| **Construction history** | Extrude, Bevel, Chamfer, Merge and other ops become editable inputs. They stay editable after you select other components, even under newer nodes. |
-| **In-view drag** | After a history op its first value follows the mouse. Ctrl = slow, Shift = fast, Ctrl+Shift = snap, Tab = next value, wheel = segments, LMB = OK. |
-| **Channel Box** | Click a channel name, then MMB-drag in the viewport (virtual slider). |
-| **Maya hotkeys** | QWER, F8–F12, 1/2/3 smooth preview, 4–7 display, Alt-navigation, X/C/V snapping, D pivot, B soft selection, [ ] view undo, Shift+drag extrude, Ctrl+Shift+drag slide, and more. |
-| **Maya editors** | Hypershade, Graph Editor, Outliner and others are listed by their Maya names and open either in the current panel or in a separate window. |
-| **Option boxes** | The gear next to a menu item runs it with its settings open. |
-| **Your own items** | Put your own marking-menu items in a plain text file. It survives updates. |
+| **Modeling layout** | Outliner left, Channels right, Timeline below, set up the first time a file shows the Modeling workspace |
+| **Option boxes** | The ⚙ next to a menu item runs it with its settings open |
+| **Soft selection** | B, and hold B + MMB-drag for the falloff |
+| **Pivot** | Hold D or Insert to edit the pivot |
+| **View undo** | [ and ] step through camera moves |
+| **Shift+drag the manipulator** | Extrude while moving, like you always did |
+| **Ctrl+Shift+drag** | Slide edges and vertices |
+| **K + drag** | Scrub time in the viewport |
+| **Editors** | *WarmBox › Windows* opens any editor in place or in a new window |
 
-The full guide with every hotkey is in **[docs/MANUAL.md](docs/MANUAL.md)**.
+![Modeling layout](docs/img/modeling_layout.png)
+
+Every key and menu is in the **[manual](docs/MANUAL.md)**. Want the whole thing in motion? Watch the **[37-second demo](docs/store/runebox_demo.mp4)**.
+
+## Install in 30 seconds
+
+1. Download `runebox-x.y.z.zip` from **[Releases](https://github.com/andrewdrogin/RuneBox/releases/latest)**.
+2. Drag it into the Blender window.
+3. Press **F2**. You're home.
+
+<details>
+<summary><b>Get updates automatically</b></summary>
+
+In *Edit › Preferences › Get Extensions*, open *Repositories* (▾ top right) › **+** › *Add Remote Repository*, and paste:
+
+```
+https://andrewdrogin.github.io/RuneBox/index.json
+```
+
+Search for **RuneBox** and click *Install*. New versions show up under *▾ › Check for Updates*.
+</details>
+
+<details>
+<summary><b>Install from disk</b></summary>
+
+*Edit › Preferences › Get Extensions › ▾ › Install from Disk…*, then pick the zip.
+</details>
+
+> RuneBox changes many keys in the 3D View, UV Editor and 2D editors: Space, RMB, F2–F6, F9 and others. Disable it, and you get Blender's keys back.
 
 ## Feedback
 
-- 🐞 [Report a bug](https://github.com/andrewdrogin/RuneBox/issues/new?template=bug_report.yml): something is broken, or not like Maya
-- 💡 [Request a feature](https://github.com/andrewdrogin/RuneBox/issues/new?template=feature_request.yml): a missing Maya habit or an idea
-- 💬 [Discussions](https://github.com/andrewdrogin/RuneBox/discussions): questions, setups, sharing your marking menus
+This is an early version, written by a Maya modeler for Maya modelers. If something feels off, or a habit is missing, say so. That's exactly what I need.
 
-The same buttons are in Blender, under *Preferences > Add-ons > RuneBox*. [CONTRIBUTING.md](CONTRIBUTING.md) explains how requests are handled, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each release.
+- 🐞 [Report a bug](https://github.com/andrewdrogin/RuneBox/issues/new?template=bug_report.yml): something is broken, or isn't how Maya does it
+- 💡 [Request a feature](https://github.com/andrewdrogin/RuneBox/issues/new?template=feature_request.yml): a missing habit or an idea
+- 💬 [Discussions](https://github.com/andrewdrogin/RuneBox/discussions): questions, setups, sharing your rune menus
+
+The same buttons are in Blender, under *Preferences › Add-ons › RuneBox*. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+
+If RuneBox saved your sanity, ⭐ the repo so other Maya people can find it.
 
 ## License
 
 GPL-3.0-or-later, like Blender itself. See [LICENSE](LICENSE).
+
+---
+
+<sub>RuneBox is an independent, free GPL add-on for Blender. It is not affiliated with, endorsed by or sponsored by Autodesk, Inc. It contains no Autodesk code, assets, icons or documentation. Autodesk and Maya are registered trademarks of Autodesk, Inc. and/or its subsidiaries and/or affiliates in the USA and/or other countries. Maya is named only to describe who the add-on is for. All other trademarks belong to their respective holders.</sub>

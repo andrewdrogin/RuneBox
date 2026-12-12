@@ -4,7 +4,7 @@ RuneBox is young. Feedback from people who know Maya is the most useful thing yo
 
 - **Something is broken, or not like Maya:** open a [bug report](https://github.com/andrewdrogin/RuneBox/issues/new?template=bug_report.yml).
 - **A missing Maya habit or a new idea:** open a [feature request](https://github.com/andrewdrogin/RuneBox/issues/new?template=feature_request.yml).
-- **Questions, setups, your own marking menu files:** use [Discussions](https://github.com/andrewdrogin/RuneBox/discussions).
+- **Questions, setups, your own rune menu files:** use [Discussions](https://github.com/andrewdrogin/RuneBox/discussions).
 
 The same links are in Blender: *Preferences > Add-ons > RuneBox*.
 
