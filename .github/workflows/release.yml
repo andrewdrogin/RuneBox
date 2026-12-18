@@ -19,9 +19,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: python tools/build.py
+      # release text: docs/releases/<tag>.md if it exists
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          f="docs/releases/${GITHUB_REF_NAME}.md"
+          if [ -f "$f" ]; then cp "$f" notes.md; else : > notes.md; fi
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          name: RuneBox ${{ github.ref_name }}
+          body_path: notes.md
           files: dist/*.zip
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3

@@ -5116,6 +5116,38 @@ def register_keymaps():
             except TypeError:                          # UV ops have no XOR: keep Shift = add
                 kmi.properties.mode = 'ADD'
 
+    _mirror_to_modes(kc)
+
+
+# Blender handles a mode's keymap ("Object Mode", "Mesh"...) before "3D View", so its own R (rotate),
+# E (extrude), X (delete), G (move) would win over ours. Repeat our 3D View keys in those keymaps.
+MODE_KEYMAPS = ("Object Mode", "Mesh", "Curve", "Curves", "Armature", "Pose", "Lattice", "Metaball", "Point Cloud")
+
+
+def _mirror_to_modes(kc):
+    view = kc.keymaps.get("3D View")
+    sig = lambda i: (i.type, i.value, i.shift, i.ctrl, i.alt, i.oskey)
+    # "Object Non-modal" works in every mode (sculpt and paint too): there take only the keys it also uses
+    active = bpy.context.window_manager.keyconfigs.active
+    nonmodal = active.keymaps.get("Object Non-modal") if active else None
+    clash = {sig(i) for i in nonmodal.keymap_items} if nonmodal else set()
+    for name in MODE_KEYMAPS + ("Object Non-modal",):
+        km = kc.keymaps.new(name=name, space_type='EMPTY')
+        have = {sig(i) for i in km.keymap_items}          # the mode's own RuneBox keys stay first
+        for it in list(view.keymap_items):
+            if sig(it) in have or (name == "Object Non-modal" and sig(it) not in clash):
+                continue
+            new = km.keymap_items.new(it.idname, it.type, it.value, shift=it.shift, ctrl=it.ctrl,
+                                      alt=it.alt, oskey=it.oskey)
+            new.repeat = it.repeat
+            for pn in it.properties.bl_rna.properties.keys():
+                if pn != "rna_type" and it.properties.is_property_set(pn):
+                    try:
+                        setattr(new.properties, pn, getattr(it.properties, pn))
+                    except (AttributeError, TypeError):
+                        pass
+            addon_keymaps.append((km, new))
+
 
 def register_editor_menus(kc):
     for name, space, menu in (("Graph Editor", 'GRAPH_EDITOR', "RUNEBOX_MT_mm_graph"),
