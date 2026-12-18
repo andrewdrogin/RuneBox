@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3 — 2026-12-19
+
+- G repeats the last command, and with nothing to repeat it does nothing (it used to start Blender's Move)
+
 ## 1.1.2 — 2026-12-19
 
 - RuneBox keys now win over Blender's own keys in Object Mode, Edit Mode and the other modeling modes (Curve, Curves, Armature, Pose, Lattice, Metaball, Point Cloud): R is Scale, E is Rotate (not Extrude), X snaps to the grid (not Delete), Ctrl+Tab cycles components. Sculpt and paint modes keep Blender's brush keys ([#1](https://github.com/andrewdrogin/RuneBox/issues/1), thanks @Tongarich)

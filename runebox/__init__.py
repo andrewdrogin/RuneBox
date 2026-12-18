@@ -1680,6 +1680,19 @@ class RUNEBOX_OT_workspace(Operator):
         return {'FINISHED'}
 
 
+class RUNEBOX_OT_repeat_last(Operator):
+    """Repeat the last command (Maya G). With nothing to repeat, nothing happens"""
+    bl_idname = "runebox.repeat_last"
+    bl_label = "Repeat Last"
+
+    def execute(self, context):
+        try:
+            bpy.ops.screen.repeat_last()
+        except RuntimeError:
+            pass
+        return {'FINISHED'}       # never pass G on to Blender's Move
+
+
 class RUNEBOX_OT_tool_key(Operator):
     """Tap: set tool. Hold + LMB: tool rune menu (Q/W/E/R)"""
     bl_idname = "runebox.tool_key"
@@ -4934,7 +4947,7 @@ def register_keymaps():
     _kmi(km, "runebox.virtual_slider", 'MIDDLEMOUSE')
     _kmi(km, "runebox.delete_history", 'D', alt=True, shift=True)
     # edit
-    _kmi(km, "screen.repeat_last", 'G')
+    _kmi(km, "runebox.repeat_last", 'G')
     _kmi(km, "ed.redo", 'Z', shift=True)
     _kmi(km, "ed.redo", 'Y', ctrl=True)
     _kmi(km, "view3d.view_all", 'A', shift=True, center=False)
@@ -5187,7 +5200,7 @@ classes = (
     RUNEBOX_OT_component_mode, RUNEBOX_OT_convert_selection, RUNEBOX_OT_smooth_preview,
     RUNEBOX_OT_display, RUNEBOX_OT_delete, RUNEBOX_OT_group, RUNEBOX_OT_separate,
     RUNEBOX_OT_hold, RUNEBOX_OT_insert_pivot, RUNEBOX_OT_soft_select, RUNEBOX_OT_space,
-    RUNEBOX_OT_workspace, RUNEBOX_OT_tool_key,
+    RUNEBOX_OT_workspace, RUNEBOX_OT_tool_key, RUNEBOX_OT_repeat_last,
     RUNEBOX_OT_menu_set, RUNEBOX_MT_menu_sets,
     RUNEBOX_OT_select_toggle, RUNEBOX_OT_gizmo_extrude,
     RUNEBOX_OT_slide,
